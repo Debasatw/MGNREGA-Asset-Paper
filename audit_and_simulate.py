@@ -713,16 +713,22 @@ def run_wcr_check():
     X = [[cols[j][i] for j in range(4)] for i in range(len(y))]
     clusters = [k[0] for k in keys]
     n, k, G = len(y), 4, len(states31)
+    T_yrs = len({yr for _, yr in keys})
+    # Exact rank of absorbed state FE + year FE + state linear trends = 2G + T - 2 (for balanced G x T)
+    df_abs = 2 * G + T_yrs - 2
     gidx = {g: [i for i, c in enumerate(clusters) if c == g] for g in states31}
-    bu, seu, _ = ols_cluster(y, X, clusters)
+    bu, seu_leg, _ = ols_cluster(y, X, clusters, df_abs=0)
+    _, seu_ex, _ = ols_cluster(y, X, clusters, df_abs=df_abs)
     Xi = invert(matmul(transpose(X), X))
-    adj = (G / (G - 1)) * ((n - 1) / (n - k))
-    print("\n=== WILD CLUSTER BOOTSTRAP (Table 4 Col. 7, B=9,999, Webb 6-pt) ===")
+    adj_leg = (G / (G - 1)) * ((n - 1) / (n - k))
+    adj_ex = (G / (G - 1)) * ((n - 1) / max(1, n - df_abs - k))
+    print(f"\n=== WILD CLUSTER BOOTSTRAP (Table 4 Col. 7, B=9,999, Webb 6-pt, df_abs={df_abs}, resid_df={n - df_abs - k}) ===")
     for lbl, j_test in [("NH assets", 0), ("Rural UR", 1), ("MGNREGA wage", 2)]:
-        t_obs = bu[j_test] / seu[j_test]
+        t_leg = bu[j_test] / seu_leg[j_test]
+        t_ex = bu[j_test] / seu_ex[j_test]
         keep = [j for j in range(k) if j != j_test]
         Xr = [[X[i][j] for j in keep] for i in range(n)]
-        br, _, _ = ols_cluster(y, Xr, clusters)
+        br, _, _ = ols_cluster(y, Xr, clusters, df_abs=df_abs)
         er = [y[i] - sum(Xr[i][p] * br[p] for p in range(k - 1)) for i in range(n)]
         xeg = [[sum(X[i][a] * er[i] for i in gidx[g]) for a in range(k)] for g in states31]
         xxg = [[[sum(X[i][a] * X[i][b] for i in gidx[g]) for b in range(k)] for a in range(k)] for g in states31]
@@ -739,22 +745,28 @@ def run_wcr_check():
                 w, xe, xx = ws[gi], xeg[gi], xxg[gi]
                 val = sum(rj[a] * (w * xe[a] - sum(xx[a][c] * bs[c] for c in range(k))) for a in range(k))
                 vs += val * val
-            if abs(bs[j_test] / math.sqrt(max(1e-30, vs * adj))) >= abs(t_obs):
+            if abs(bs[j_test] / math.sqrt(max(1e-30, vs * adj_ex))) >= abs(t_ex):
                 cnt += 1
-        print(f"  {lbl:14s}: b={bu[j_test]:+.4f} (t={t_obs:+.2f}), p_Webb={(cnt + 1) / 10000:.4f}")
+        print(f"  {lbl:14s}: b={bu[j_test]:+.4f} | SE_exact={seu_ex[j_test]:.4f} (t={t_ex:+.2f}) | SE_leg={seu_leg[j_test]:.4f} (t={t_leg:+.2f}) | p_Webb={(cnt + 1) / 10000:.4f}")
 
 
-def _nelder_mead(fn, x0, steps, max_iter=120, tol=1e-4):
+def _nelder_mead(fn, x0, steps, max_iter=120, tol=1e-4, x_tol=1e-2, return_diag=False):
     n = len(x0)
+    scales = [max(abs(s), 1e-8) for s in steps]
     simplex = [list(x0)]
     for i in range(n):
         pt = list(x0); pt[i] += steps[i]; simplex.append(pt)
     fvals = [fn(p) for p in simplex]
+    f_spread, x_diam = float("inf"), float("inf")
     for it in range(1, max_iter + 1):
         order = sorted(range(n + 1), key=lambda i: fvals[i])
         simplex = [simplex[i] for i in order]
         fvals = [fvals[i] for i in order]
-        if max(abs(fvals[i] - fvals[0]) for i in range(1, n + 1)) < tol:
+        f_spread = max(abs(fvals[i] - fvals[0]) for i in range(1, n + 1))
+        x_diam = max(abs(simplex[i][j] - simplex[0][j]) / scales[j] for i in range(1, n + 1) for j in range(n))
+        if f_spread < tol and x_diam < x_tol:
+            if return_diag:
+                return simplex[0], fvals[0], it, True, "CONVERGED", f_spread, x_diam
             return simplex[0], fvals[0], it
         cent = [sum(simplex[i][j] for i in range(n)) / n for j in range(n)]
         xr = [cent[j] + (cent[j] - simplex[n][j]) for j in range(n)]
@@ -777,6 +789,9 @@ def _nelder_mead(fn, x0, steps, max_iter=120, tol=1e-4):
                 for i in range(1, n + 1):
                     simplex[i] = [simplex[0][j] + 0.5 * (simplex[i][j] - simplex[0][j]) for j in range(n)]
                     fvals[i] = fn(simplex[i])
+    reason = "MAX_ITER_REACHED"
+    if return_diag:
+        return simplex[0], fvals[0], max_iter, False, reason, f_spread, x_diam
     return simplex[0], fvals[0], max_iter
 
 
@@ -888,21 +903,28 @@ def run_smm_estimate():
         ("5-param Start B", [35.0, 0.45, 95.0, 0.30, 3.5], [3.0, 0.15, 8.0, 0.12, 0.6], None, 1),
         ("4-param (sigma=2.0)", [28.0, 0.70, 105.0, 0.55], [3.0, 0.15, 8.0, 0.12], 2.0, 2),
     ]
-    summary = {"n_sim": 15000, "seed": 2026, "runs": []}
+    summary = {
+        "n_sim": 15000,
+        "seed": 2026,
+        "timing": "ex-post static-state KKT rule (current z_it observed before choosing d_it^d)",
+        "weighting_matrix_type": "diagonal_inverse_variance_approximation (cross-moment covariance omitted; G=31)",
+        "empirical_moments": m_data,
+        "empirical_se": se_data,
+        "w_diag": w_diag,
+        "runs": [],
+    }
     for lbl, x0, steps, sf, df in runs:
-        th, J, it = _nelder_mead(lambda t: obj(t, yp, sigma_fixed=sf), x0, steps, max_iter=150, tol=1e-4)
-        converged = it < 150
-        status = "CONVERGED" if converged else "MAX_ITER_REACHED"
+        th, J, it, conv, status, f_sp, x_dm = _nelder_mead(lambda t: obj(t, yp, sigma_fixed=sf), x0, steps, max_iter=150, tol=1e-4, x_tol=1e-2, return_diag=True)
         ses, ms = _smm_jacobian_se(eval_m, th, yp, w_diag, sigma_fixed=sf)
         pval = _chi2_sf(J, df)
-        print(f"  {lbl:20s}: {status} (iters={it}), J={J:.4f} (df={df}, p={pval:.3f})")
+        print(f"  {lbl:20s}: {status} (iters={it}, f_spread={f_sp:.2e}, x_diam={x_dm:.2e}), J={J:.4f} (df={df}, p={pval:.3f})")
         pnames = ["c*_k", "sig_z", "mu_R", "rho_R"] + (["sigma"] if sf is None else [])
         for nm, val, se in zip(pnames, th, ses):
             print(f"    {nm:8s} = {val:8.4f} (SE {se:.4f})")
         zscores = [(ms[i] - m_data[i]) / se_data[i] for i in range(6)]
         print(f"    Moments sim : {[round(v, 4) for v in ms]}")
         print(f"    z-scores    : {[round(z, 2) for z in zscores]}")
-        summary["runs"].append({"label": lbl, "status": status, "iters": it, "J": J, "df": df, "p": pval, "theta": th, "se": ses, "sim_moments": ms, "z_scores": zscores})
+        summary["runs"].append({"label": lbl, "status": status, "converged": conv, "iters": it, "f_spread": f_sp, "x_diam": x_dm, "J": J, "df": df, "p": pval, "theta": th, "se": ses, "sim_moments": ms, "z_scores": zscores})
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "smm_estimation_results.json"), "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)

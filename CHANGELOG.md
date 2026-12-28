@@ -63,3 +63,23 @@
    - `solve_dynamic_bellman.py`: added `solve_vfi_diag()` (iterations, residual, convergence, floor hits), `--table13-sensitivity` (`beta in {0.85,0.90,0.92}`, `delta in {0.05,0.10,0.15}`), and `outputs/bellman_table13_results.json`.
    - `replicate_plfs_and_housing.py`: narrowed docstring to match exact implementation.
 5. **Tests & CI:** Strengthened `tests/test_repo.py` with VFI residual (`< 1e-6`), `floor_hits == 0`, and alternating-projection convergence tests; added end-to-end smoke test job to `.github/workflows/ci.yml`.
+
+## Required Changes Review Pass (December 29, 2026)
+
+1. **Structural-model consistency (`main.tex` Section 4 & Appendix A):**
+   - Adopted one coherent **Option A structural transition** (`s' = g(s, d, epsilon')`) throughout the Bellman equation, FOC, KKT corner, envelope condition (explicit `dg/ds` chain rule), and Euler equation, removing the demand-independent `pi(s'|s)` mismatch.
+   - Explicitly separated **ex-ante** (contemporaneous risk in Prop. 4) from **ex-post** private-income timing (`eq:opt_rule`, Table 3, SMM Tables 9–10, Bellman Table 13); clarified that `sigma_z` does not directly identify ex-ante precautionary demand.
+   - Qualified **Proposition 4**'s dynamic future-volatility sign claim (`can affect` via state feedback or precautionary savings; positive sign requires stated monotonicity/non-offsetting assumptions).
+2. **SMM convergence & diagonal-weighting caveats (`audit_and_simulate.py`, `main.tex`):**
+   - Strengthened `_nelder_mead()` to require **both** objective spread (`f_spread < tol`) and scaled simplex diameter (`x_diam < x_tol`), returning explicit convergence flags and storing diagnostics in `outputs/smm_estimation_results.json`.
+   - Stated diagonal-weighting approximation explicitly in Section 8.2 and recorded `weighting_matrix_type`, `empirical_moments`, `empirical_se`, and `w_diag` in JSON.
+3. **Post-Howard Bellman residual (`solve_dynamic_bellman.py`):**
+   - Updated `solve_vfi_diag()` to compute the fresh Bellman operator residual `max|T(V) - V|` *after* the final Howard policy-evaluation steps and base `converged` strictly on that final residual.
+4. **Absorbed degrees of freedom & reference benchmark (`audit_and_simulate.py`, `tests/benchmark_reference.py`):**
+   - Passed exact absorbed-design rank (`df_abs = 2G + T - 2 = 64` for `G=31, T=4`, `resid_df = 56`) into `run_wcr_check()`, printing both exact-rank and legacy (`n-k`) CR1 SEs transparently.
+   - Extended `tests/benchmark_reference.py` to actually import and benchmark `replicate_block_panel.ols_fe()` (both district- and state-clustered SEs) alongside `ols_cluster()`.
+5. **README, full robustness JSON & moderator timing (`README.md`, `replicate_block_panel.py`, `Online_Appendix.tex`):**
+   - Updated README clone commands (`git clone ... && cd MGNREGA-Asset-Paper`) and added `--table13-sensitivity`.
+   - Expanded `outputs/block_robustness_results.json` to save **all** robustness outputs (Table 26A Oster, Table 26B interaction, Table 27 event study or skipped status, Table 28A depreciated stocks, Table 28B unbalanced/zero-demand FD).
+   - Documented Table 26B moderator window (`FY 2021-22 to FY 2024-25`, overlapping `2020->2024` outcome) explicitly as a *descriptive composition diagnostic*, not a predetermined/causal moderator.
+6. **Reduced deterministic SMM test (`tests/test_repo.py`):** Added `TestSMMOptimizerReduced` (`S=500`, `max_iter=20`) exercising optimizer status, convergence flags, and finite Jacobian SEs inside CI.

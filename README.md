@@ -27,16 +27,18 @@ This directory **is the repository root**. All Python scripts are pure Python 3.
 
 ## Running the Scripts
 
-Enter the repository root first:
+Enter the repository root after cloning:
 
 ```bash
-cd MGNREGA_Structural_Model
+git clone https://github.com/Debasatw/MGNREGA-Asset-Paper.git
+cd MGNREGA-Asset-Paper
 
 # Core reproducible runs (use only committed data/ files; GP skips cleanly if absent)
 python3 audit_and_simulate.py
 python3 replicate_block_panel.py
 python3 replicate_block_panel.py --robustness
 python3 solve_dynamic_bellman.py
+python3 solve_dynamic_bellman.py --table13-sensitivity
 python3 solve_dynamic_bellman.py --check-equiv
 python3 solve_dynamic_bellman.py --sensitivity
 
@@ -48,12 +50,12 @@ python3 audit_and_simulate.py --smm-days-sensitivity
 python3 replicate_plfs_and_housing.py
 python3 replicate_block_panel.py --rebuild
 
-# Run lightweight CI tests (zero third-party dependencies)
+# Run lightweight CI tests (includes reduced deterministic SMM optimizer check)
 python3 -m unittest discover -s tests -v
 ```
 
 ### Wild Cluster Restricted (WCR) Bootstrap Specification
-`audit_and_simulate.py:run_wcr_check()` runs `B = 9,999` replications with seed `2026`, null imposed on the restricted regression, studentized `t`-statistics using cluster-robust variance with finite-sample adjustment `(G/(G-1)) * ((n-1)/(n-k))`, and Webb 6-point weights (`±√1.5, ±1, ±√0.5`).
+`audit_and_simulate.py:run_wcr_check()` runs `B = 9,999` replications with seed `2026`, null imposed on the restricted regression, Webb 6-point weights (`±√1.5, ±1, ±√0.5`), and studentized `t`-statistics using the exact absorbed-design rank (`df_abs = 2G + T - 2 = 64` for `G = 31, T = 4`, residual df `n - df_abs - k = 56`), printing both exact-rank and legacy (`n - k`) CR1 SEs side by side.
 
 ## Honest Replication Status & Table-to-Script Mapping
 
@@ -88,7 +90,7 @@ Status key: **Full** = reproduces from committed repo; **Partial** = requires se
 Requires TeX Live 2025 (or equivalent with `pdflatex`, `bibtex`, `lmodern`, `microtype`, `pgfplots`, `tikz`, `booktabs`, `threeparttable`, `tfrupee`, `natbib`, `hyperref`). `ecta.bst` (LPPL) is bundled directly in the repository root.
 
 ```bash
-cd MGNREGA_Structural_Model
+# Run from the repository root (MGNREGA-Asset-Paper/)
 pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
 pdflatex Online_Appendix.tex && bibtex Online_Appendix && pdflatex Online_Appendix.tex && pdflatex Online_Appendix.tex
 ```

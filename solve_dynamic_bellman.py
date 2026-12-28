@@ -444,7 +444,8 @@ def run_sensitivity():
 
 
 def solve_vfi_diag(z_grid, Pz, r_caps, Pr, asset_income=0.0, d_bar=100.0, max_iter=250, tol=1e-6, htm_only=False, beta=None):
-    """Same solver as solve_vfi(), also returning (iters, max_diff, converged, floor_hits)."""
+    """Same solver as solve_vfi(), returning (V, pol_b, pol_d, pol_c, b_vals, iters, final_bellman_resid, converged, floor_hits).
+    Computes the fresh Bellman operator residual max|T(V) - V| AFTER the final Howard steps."""
     b_disc = BETA if beta is None else beta
     nz, nr, nb = len(z_grid), len(r_caps), (1 if htm_only else len(B_GRID))
     b_vals = [0.0] if htm_only else B_GRID
@@ -453,12 +454,12 @@ def solve_vfi_diag(z_grid, Pz, r_caps, Pr, asset_income=0.0, d_bar=100.0, max_it
     pol_d = [[[0.0 for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
     pol_c = [[[C_STAR for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
     P_joint = [[[(jz, jr, Pz[iz][jz] * Pr[ir][jr]) for jz in range(nz) for jr in range(nr)] for ir in range(nr)] for iz in range(nz)]
-    iters, max_diff = 0, float("inf")
+    iters, pre_howard_diff = 0, float("inf")
     for it in range(1, max_iter + 1):
         iters = it
         EV = [[[b_disc * sum(w * V[jz][jr][jb] for jz, jr, w in P_joint[iz][ir]) for jb in range(nb)] for ir in range(nr)] for iz in range(nz)]
         V_new = [[[0.0 for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
-        max_diff = 0.0
+        pre_howard_diff = 0.0
         for iz in range(nz):
             yp = YP_BAR * math.exp(z_grid[iz]) + asset_income
             for ir in range(nr):
@@ -477,15 +478,34 @@ def solve_vfi_diag(z_grid, Pz, r_caps, Pr, asset_income=0.0, d_bar=100.0, max_it
                             best_v, best_jb, best_d, best_c = val, jb, d_opt, c_opt
                     V_new[iz][ir][ib] = best_v
                     pol_b[iz][ir][ib], pol_d[iz][ir][ib], pol_c[iz][ir][ib] = best_jb, best_d, best_c
-                    max_diff = max(max_diff, abs(best_v - V[iz][ir][ib]))
+                    pre_howard_diff = max(pre_howard_diff, abs(best_v - V[iz][ir][ib]))
         V = V_new
         for _h in range(15):
             V = [[[util(pol_c[iz][ir][ib]) - PHI * pol_d[iz][ir][ib] + b_disc * sum(w * V[jz][jr][pol_b[iz][ir][ib]] for jz, jr, w in P_joint[iz][ir])
                    for ib in range(nb)] for ir in range(nr)] for iz in range(nz)]
-        if max_diff < tol:
+        if pre_howard_diff < tol:
             break
+    # Fresh post-Howard Bellman operator residual max|T(V) - V| at the returned V
+    EV_f = [[[b_disc * sum(w * V[jz][jr][jb] for jz, jr, w in P_joint[iz][ir]) for jb in range(nb)] for ir in range(nr)] for iz in range(nz)]
+    final_resid = 0.0
+    for iz in range(nz):
+        yp = YP_BAR * math.exp(z_grid[iz]) + asset_income
+        for ir in range(nr):
+            d_max = min(d_bar, r_caps[ir])
+            ev_row = EV_f[iz][ir]
+            for ib in range(nb):
+                coh_no_d = (1.0 + R_SAV) * b_vals[ib] + yp
+                best_v = -1e18
+                for jb in range(nb):
+                    bn = b_vals[jb]
+                    d_unc = (C_STAR + bn - coh_no_d) / WG
+                    d_opt = 0.0 if d_unc < 0.0 else (d_max if d_unc > d_max else d_unc)
+                    val = util(coh_no_d + WG * d_opt - bn) - PHI * d_opt + ev_row[jb]
+                    if val > best_v:
+                        best_v = val
+                final_resid = max(final_resid, abs(best_v - V[iz][ir][ib]))
     floor_hits = sum(1 for iz in range(nz) for ir in range(nr) for ib in range(nb) if pol_c[iz][ir][ib] <= C_BAR + 10.0)
-    return V, pol_b, pol_d, pol_c, b_vals, iters, max_diff, max_diff < tol, floor_hits
+    return V, pol_b, pol_d, pol_c, b_vals, iters, final_resid, final_resid < tol, floor_hits
 
 
 def run_table13_sensitivity():

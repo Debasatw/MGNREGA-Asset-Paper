@@ -442,6 +442,13 @@ def run_robustness(panel, meta, bal_pos, ld_blks, ma):
         for j, k in enumerate(("bank", "road", "elec12", "tap100", "mandi", "lnhh")):
             m_cols[j].append(m[k])
         fg.append(dc); cd.append(dc); cs.append(sc)
+    rob_out = {
+        "table26a_oster": [],
+        "table26b_interaction": None,
+        "table27_pwl_event_study": {"status": "skipped_missing_external_file", "path": VH_CSV, "reference_year": "FY 2019-20", "results": []},
+        "table28a_depreciated_stocks": [],
+        "table28b_unbalanced_fd": {"zero_demand_rows_fy2020_25": 0, "specs": []},
+    }
     b_un, _, _, r_un = ols_fe(yv, [x_c4], fg, cd, cs)
     b_fb, _, _, r_fb = ols_fe(yv, [x_c4, x_exp], fg, cd, cs)
     b_fl, _, _, r_fl = ols_fe(yv, [x_c4, x_pre, x_exp] + m_cols, fg, cd, cs)
@@ -451,6 +458,7 @@ def run_robustness(panel, meta, bal_pos, ld_blks, ma):
             delta_s = (b_fl[0] * (rmax - r_fl)) / ((bo - b_fl[0]) * (r_fl - ro)) if abs(bo - b_fl[0]) > 1e-12 else 0.0
             b_star = b_fl[0] - 1.0 * (bo - b_fl[0]) * ((rmax - r_fl) / max(r_fl - ro, 1e-12))
             print(f"  {lbl:13s} Rmax={mult}x ({rmax:.4f}): b_o={bo:+.4f} (R2={ro:.5f}), b_t={b_fl[0]:+.4f} (R2={r_fl:.5f}), delta*={delta_s:+.2f}, b*(1)={b_star:+.4f}")
+            rob_out["table26a_oster"].append({"comparison": lbl, "N": len(yv), "n_districts": len(set(cd)), "n_states": len(set(cs)), "rmax_mult": mult, "rmax": rmax, "beta_short": bo, "r2_short": ro, "beta_full": b_fl[0], "r2_full": r_fl, "delta_star": delta_s, "beta_star_d1": b_star})
 
     print("\n=== ONLINE APPENDIX TABLE 28 PANEL A: DEPRECIATED ASSET STOCKS (FY 2022-25) ===")
     for delta in (0.05, 0.10, 0.15):
@@ -469,19 +477,21 @@ def run_robustness(panel, meta, bal_pos, ld_blks, ma):
                     xe.append(math.log(1 + panel[(b, y)]["tot_exp"]) - math.log(1 + panel[(b, y - 1)]["tot_exp"]))
                     fga.append((dc, y)); cda.append(dc); csa.append(sc)
             Xr = [xf, xs, xe] if add_exp else [xf, xs]
-            bt, sdt, sst, _ = ols_fe(ya, Xr, fga, cda, csa)
+            bt, sdt, sst, r2s = ols_fe(ya, Xr, fga, cda, csa)
             print(f"  delta={delta:.2f} {'+Exp' if add_exp else 'noExp'}: flow={bt[0]:+.4f} ({sdt[0]:.4f}/{sst[0]:.4f}) | stock={bt[1]:+.4f} ({sdt[1]:.4f}/{sst[1]:.4f})")
+            rob_out["table28a_depreciated_stocks"].append({"delta": delta, "controls_exp": add_exp, "N": len(ya), "n_blocks": len(bal_pos), "n_districts": len(set(cda)), "n_states": len(set(csa)), "r2w": r2s, "flow_b": bt[0], "flow_se_d": sdt[0], "flow_se_s": sst[0], "stock_b": bt[1], "stock_se_d": sdt[1], "stock_se_s": sst[1]})
 
     print("\n=== ONLINE APPENDIX TABLE 28 PANEL B: UNBALANCED & ZERO-DEMAND FD(0,1,2) RECONCILIATION ===")
     nonwb_blks = sorted(b for b in meta if "WEST BENGAL" not in meta[b][1])
     z_20_25 = sum(1 for b in nonwb_blks for y in range(2020, 2026) if (b, y) in panel and panel[(b, y)]["dmd_p"] == 0)
-    bal_set = set(bal_pos)
+    rob_out["table28b_unbalanced_fd"]["zero_demand_rows_fy2020_25"] = z_20_25
     for spec_name, require_bal, allow_zero in [
         ("Spec A: Bal >0, ln D", True, False),
         ("Spec B: Unbal >0, ln D", False, False),
         ("Spec C: Unbal all, ln(1+D)", False, True),
     ]:
         ys, x0s, x1s, x2s, fgs, cds, css = [], [], [], [], [], [], []
+        b_used = set()
         for b in (bal_pos if require_bal else nonwb_blks):
             sc, _, dc = meta[b]
             for y in range(2023, 2026):
@@ -494,9 +504,10 @@ def run_robustness(panel, meta, bal_pos, ld_blks, ma):
                 x0s.append(math.log(1 + panel[(b, y)]["cat4_comp"]) - math.log(1 + panel[(b, y - 1)]["cat4_comp"]))
                 x1s.append(math.log(1 + panel[(b, y - 1)]["cat4_comp"]) - math.log(1 + panel[(b, y - 2)]["cat4_comp"]))
                 x2s.append(math.log(1 + panel[(b, y - 2)]["cat4_comp"]) - math.log(1 + panel[(b, y - 3)]["cat4_comp"]))
-                fgs.append((dc, y)); cds.append(dc); css.append(sc)
-        bt, sdt, _, _ = ols_fe(ys, [x0s, x1s, x2s], fgs, cds, css)
+                fgs.append((dc, y)); cds.append(dc); css.append(sc); b_used.add(b)
+        bt, sdt, sst, r2u = ols_fe(ys, [x0s, x1s, x2s], fgs, cds, css)
         print(f"  {spec_name:26s} N={len(ys):5d}: t={bt[0]:+.4f} ({sdt[0]:.4f}) | t-1={bt[1]:+.4f} ({sdt[1]:.4f}) | t-2={bt[2]:+.4f} ({sdt[2]:.4f})")
+        rob_out["table28b_unbalanced_fd"]["specs"].append({"spec": spec_name, "N": len(ys), "n_blocks": len(b_used), "n_districts": len(set(cds)), "n_states": len(set(css)), "r2w": r2u, "b_t0": bt[0], "se_d0": sdt[0], "se_s0": sst[0], "b_t1": bt[1], "se_d1": sdt[1], "se_s1": sst[1], "b_t2": bt[2], "se_d2": sdt[2], "se_s2": sst[2]})
     print(f"  Total non-WB zero-demand rows (FY 2020-25): {z_20_25} (see Table 28 notes for 90 -> 89 reconciliation).")
 
     print("\n=== ONLINE APPENDIX TABLE 26 PANEL B: CONTINUOUS Cat4 x NonH% INTERACTION ===")
@@ -537,6 +548,7 @@ def run_robustness(panel, meta, bal_pos, ld_blks, ma):
         print(f"\n  [Skipped] Table 27 (PWL2020 event study): {VH_CSV} not found (download separately; see external_data/README.md).")
     else:
         print("\n=== ONLINE APPENDIX TABLE 27: 11-YEAR PWL_2020 EVENT STUDY (REF = FY 2019-20) ===")
+        rob_out["table27_pwl_event_study"]["status"] = "computed"
         pwl = collections.defaultdict(float)
         with open(VH_CSV, encoding="utf-8-sig") as fh:
             for r in csv.DictReader(fh):
@@ -546,6 +558,7 @@ def run_robustness(panel, meta, bal_pos, ld_blks, ma):
         for yr in range(2015, 2026):
             if yr == 2019:
                 print("  FY 2019-20: +0.0000 (reference year)")
+                rob_out["table27_pwl_event_study"]["results"].append({"fy": "FY 2019-20", "coef": 0.0, "reference": True})
                 continue
             ey, ep, efg, ecd, ecs = [], [], [], [], []
             em = [[] for _ in range(6)]
@@ -563,11 +576,24 @@ def run_robustness(panel, meta, bal_pos, ld_blks, ma):
                     em[j].append(ma[bk][k])
                 efg.append(dc); ecd.append(dc); ecs.append(sc)
             be, sde, sse, _ = ols_fe(ey, [ep] + em, efg, ecd, ecs)
-            print(f"  FY {yr}-{str(yr+1)[-2:]}: {be[0]:+.4f} (SE_d={sde[0]:.4f}, t_d={be[0]/sde[0]:+.2f} | SE_s={sse[0]:.4f}, t_s={be[0]/sse[0]:+.2f})")
+            fy_lbl = f"FY {yr}-{str(yr+1)[-2:]}"
+            print(f"  {fy_lbl}: {be[0]:+.4f} (SE_d={sde[0]:.4f}, t_d={be[0]/sde[0]:+.2f} | SE_s={sse[0]:.4f}, t_s={be[0]/sse[0]:+.2f})")
+            rob_out["table27_pwl_event_study"]["results"].append({"fy": fy_lbl, "N": len(ey), "coef": be[0], "se_d": sde[0], "se_s": sse[0]})
 
     import json
     os.makedirs(OUT, exist_ok=True)
-    rob_out = {"table26b": {"N": len(iy), "r2w": r2i, "cat4_0": bi[0], "se_d0": sdi[0], "se_s0": ssi[0], "inter": bi[1], "se_d1": sdi[1], "se_s1": ssi[1], "slope_60": bi[0] + 0.6 * bi[1], "slope_100": bi[0] + bi[1]}}
+    rob_out["table26b_interaction"] = {
+        "moderator_window": "FY 2021-22 to FY 2024-25 (descriptive composition diagnostic, NOT predetermined)",
+        "filter": "IAR >= 50 entries, excl. Andhra Pradesh (3 entries)",
+        "N": len(iy),
+        "n_districts": len(set(icd)),
+        "n_states": len(set(ics)),
+        "r2w": r2i,
+        "cat4_0": bi[0], "se_d0": sdi[0], "se_s0": ssi[0],
+        "inter": bi[1], "se_d1": sdi[1], "se_s1": ssi[1],
+        "slope_60": bi[0] + 0.6 * bi[1],
+        "slope_100": bi[0] + bi[1],
+    }
     with open(os.path.join(OUT, "block_robustness_results.json"), "w", encoding="utf-8") as fh:
         json.dump(rob_out, fh, indent=2)
     print(f"  Saved {os.path.join(OUT, 'block_robustness_results.json')}")

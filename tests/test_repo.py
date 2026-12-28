@@ -128,5 +128,29 @@ class TestBellmanSolver(unittest.TestCase):
         self.assertIn("floor_hits=0", out)
 
 
+class TestSMMOptimizerReduced(unittest.TestCase):
+    def test_smm_optimizer_and_jacobian_reduced(self):
+        # Fast deterministic reduced-S test (S=500) verifying stopping criteria, status, and finite Jacobian SEs
+        eval_m, obj = aas._build_smm_evaluator(n_sim=500, seed=2026)
+        se_data = [1.484, 0.01124, 0.02811, 0.01498, 0.12148, 0.0899]
+        w_diag = [1.0 / (s * s) for s in se_data]
+        th, J, it, conv, status, f_sp, x_dm = aas._nelder_mead(
+            lambda t: obj(t, 16857.0, sigma_fixed=2.0),
+            [28.0, 0.70, 105.0, 0.55],
+            [3.0, 0.15, 8.0, 0.12],
+            max_iter=20,
+            tol=1e-4,
+            x_tol=1e-2,
+            return_diag=True,
+        )
+        self.assertIn(status, ("CONVERGED", "MAX_ITER_REACHED"))
+        self.assertEqual(conv, status == "CONVERGED")
+        self.assertTrue(math.isfinite(J) and math.isfinite(f_sp) and math.isfinite(x_dm))
+        ses, ms = aas._smm_jacobian_se(eval_m, th, 16857.0, w_diag, sigma_fixed=2.0)
+        self.assertEqual(len(ses), 4)
+        self.assertEqual(len(ms), 6)
+        self.assertTrue(all(math.isfinite(s) and s >= 0.0 for s in ses))
+
+
 if __name__ == "__main__":
     unittest.main()
