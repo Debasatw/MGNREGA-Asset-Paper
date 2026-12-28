@@ -12,7 +12,7 @@ This directory **is the repository root**. All Python scripts are pure Python 3.
 
 | Path | Description |
 |---|---|
-| `main.tex`, `Online_Appendix.tex`, `References.bib`, `ecta.bst` | Full LaTeX sources, 51-entry BibTeX bibliography, and bundled LPPL `ecta.bst` style file. |
+| `main.tex`, `Online_Appendix.tex`, `References.bib`, `ecta.bst` | Full LaTeX sources, 52-entry BibTeX bibliography, and bundled LPPL `ecta.bst` style file. |
 | `MGNREGA_Structural_Model.pdf` | Compiled main manuscript (53 pp.; Sections 1–10, Tables 1–18, Figures 1–10, Appendix A, References). |
 | `Online_Appendix.pdf` | Compiled standalone Online Appendix (10 pp.; Appendices B–F, Tables 19–28, References). |
 | `audit_and_simulate.py` | State-year TWFE (Table 4), WCR bootstrap, Monte Carlo (Table 3), GP panel if `external_data/exp_dmd_gp_new.csv` exists (Tables 6–8), fixed-parameter SMM fit verification (Tables 9–10), plus `--smm-estimate` and `--smm-days-sensitivity` (Online Appendix Table 25 Panel C). |
