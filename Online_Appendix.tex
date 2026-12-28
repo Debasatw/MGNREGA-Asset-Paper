@@ -1,0 +1,424 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{threeparttable}
+\usepackage{tfrupee}
+\usepackage{xcolor}
+\usepackage[round,authoryear]{natbib}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!60!black,
+  pdftitle={Online Appendix: Do Public-Works Assets Reduce Reliance on Workfare?}}
+\setstretch{1.10}
+\setlength{\parskip}{0.22em}
+\begin{document}
+\begin{center}
+{\Large\bfseries Online Appendix for:\\
+``Do Public-Works Assets Reduce Reliance on Workfare?\\
+Evidence from MGNREGA and a Dynamic Model with Administrative Rationing''\par}
+\vspace{0.25cm}
+{\normalsize Debasatwa Sarma Roy\par}
+{\small Former Consultant, Ministry of Rural Development, Government of India\\
+\href{mailto:debasatw@outlook.com}{debasatw@outlook.com}\par}
+\vspace{0.1cm}
+{\small December 2026\par}
+\end{center}
+\vspace{0.3cm}
+\appendix
+\setcounter{section}{1}
+\setcounter{table}{18}
+\section{Replication and Diagnostic Audit of Preliminary Notebook Pipeline}\label{app:audit}
+
+For complete scientific transparency, this appendix documents the preliminary notebook specifications (\texttt{Addn\_Analysis.ipynb} and \texttt{Model.ipynb}) alongside the three implementation issues identified during replication that motivated the clean primary estimates in Section~6:
+\begin{enumerate}
+  \item \textbf{PLFS unemployment string-parsing bug:} A single non-numeric placeholder (``\texttt{*}'') for Chandigarh in FY 2023--24 caused pandas to parse \texttt{Unemployment\_Rate} as an \texttt{object} dtype. Although Chandigarh was excluded from the 32-state panel, \texttt{PanelOLS.from\_formula} expanded unemployment into approximately 60 categorical indicator dummies in Step~1 of Models~5--7, overfitting the short panel and distorting residualized demand $\widetilde{D}_{it}$ across all downstream FE and IV regressions.
+  \item \textbf{West Bengal Section~27 funding freeze:} West Bengal holds India's largest FY 2014--15 baseline demand share (11.78\%) and collapsed from 12.24M workers (22,152 non-housing assets) in FY 2021--22 to 1 worker (64 assets) in FY 2024--25, dominating both levels TWFE and raw budget Bartik estimates.
+  \item \textbf{Shift-share construction and asymmetric demeaning:} The preliminary budget Bartik IV used \emph{state-specific} expenditure growth ($g_{it}$) rather than leave-one-out national growth ($g_{-i,t}$), used un-grouped \texttt{exp.shift(1)} (affecting FY 2021--22 rows later dropped by $L1$), and left lagged assets and the excluded instrument un-demeaned in \texttt{IV2SLS}.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Preliminary Notebook Fixed-Effects and FWL Estimates (Models 0--7)}\label{tab:fe_results}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}l cccccccc@{}}
+\toprule
+ & (1) & (2) & (3) & (4) & (5) & (6) & (7) & (8) \\
+ & \multicolumn{1}{c}{Levels} & \multicolumn{1}{c}{Log} & \multicolumn{1}{c}{Log} & \multicolumn{1}{c}{Levels} & \multicolumn{1}{c}{FWL} & \multicolumn{1}{c}{FWL} & \multicolumn{1}{c}{FWL} & \multicolumn{1}{c}{FWL} \\
+Dep.\ Variable: & $D_{it}$ & $\ln D_{it}$ & $\ln D_{it}$ & $D_{it}$ & $\widetilde{D}_{it}$ & $\widetilde{D}_{it}$ & $\widetilde{D}_{it}$ & $\widetilde{D}_{it}$ \\
+\midrule
+Total assets$_{it}$ & 26.46 & $1.93\text{e-}5$ & $1.64\text{e-}5$ & $-36.56$ & $-73.09^{*}$ & $-69.76^{*}$ & & \\
+ & (27.71) & ($2.35\text{e-}5$) & ($2.62\text{e-}5$) & (22.07) & (38.58) & (40.53) & & \\
+Total assets$_{i,t-1}$ & & & & 16.08$^{**}$ & 10.74 & 10.07 & & \\
+ & & & & (7.46) & (6.81) & (6.96) & & \\
+Non-housing assets$_{it}$ & & & & & & & $-150.37^{***}$ & $-158.51^{***}$ \\
+ & & & & & & & (49.52) & (49.74) \\
+Non-housing assets$_{i,t-1}$ & & & & & & & 20.57 & 6.09 \\
+ & & & & & & & (31.30) & (61.34) \\
+MGNREGA wage$_{it}$ & & & & & & $-4{,}105.5$ & $-4{,}862.3$ & 5,625.8 \\
+ & & & & & & (3,779.4) & (5,142.8) & (8,360.2) \\
+Private market wage$_{it}$ & & & & & & 1,121.0 & 1,577.9 & $-1{,}669.3$ \\
+ & & & & & & (2,300.0) & (2,652.3) & (3,125.5) \\
+Gender ratio (F/M)$_{it}$ & & & & & & & & $-88{,}140$ \\
+ & & & & & & & & (185,200) \\
+\midrule
+State FE & Yes & Yes & Yes & Yes & Yes & Yes & Yes & Yes \\
+Year FE & No & No & Yes & No & Step 1 & Step 1 & Step 1 & Step 1 \\
+FWL UR residualized & No & No & No & No & Yes$^{a}$ & Yes$^{a}$ & Yes$^{a}$ & Yes$^{a}$ \\
+Observations ($N$) & 136 & 128 & 128 & 96 & 96 & 96 & 96 & 94 \\
+States / Clusters ($G$) & 34 & 32 & 32 & 32 & 32 & 32 & 32 & 32 \\
+Within $R^2$ & 0.086 & 0.040 & 0.039 & 0.156 & 0.150 & 0.160 & 0.238 & 0.239 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} Table reproduces the baseline panel estimates from the empirical analysis notebook (\texttt{Addn\_Analysis.ipynb}, Models 0--7). State-clustered standard errors in parentheses. $^{a}$In Step~1 of Models 5--7, the PLFS unemployment column was parsed as an \texttt{object} dtype due to a placeholder ``\texttt{*}'' in Chandigarh, entering as categorical indicator dummies; Section~6 reports the corrected primary estimates with continuous controls and full market-wage controls. $^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Preliminary Notebook IV Estimates: 2SLS and LIML}\label{tab:iv_results}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l cccccc@{}}
+\toprule
+ & (1) & (2) & (3) & (4) & (5) & (6) \\
+Estimator: & 2SLS & 2SLS & LIML & 2SLS & 2SLS & LIML \\
+Instrument(s): & Rain IV & Rain IV + L1 & Rain IV + L1 & Exp.\ Growth & Budget IV & Budget IV \\
+\midrule
+Non-housing assets$_{it}$ (resid.) & $-241.45$ & 24.49 & 1.69 & 655.12$^{***}$ & 568.44$^{***}$ & 568.44$^{***}$ \\
+ & (676.25) & (77.31) & (75.59) & (127.08) & (42.40) & (42.40) \\
+Non-housing assets$_{i,t-1}$ & $-75.66$ & $-64.78$ & $-65.04$ & 31.03 & 20.72 & 20.72 \\
+ & (109.39) & (43.87) & (46.04) & (21.16) & (15.47) & (15.47) \\
+MGNREGA wage$_{it}$ (resid.) & 19,580 & 15,500$^{***}$ & 16,270$^{***}$ & $-4{,}670.9$ & $-2{,}330.9$ & $-2{,}330.9$ \\
+ & (22,820) & (2,986.1) & (2,865.8) & (3,858.3) & (2,830.1) & (2,830.1) \\
+Private market wage$_{it}$ (resid.) & 480.81 & 2,282.1 & 2,220.7 & 2,627.4 & 2,410.9 & 2,410.9 \\
+ & (2,023.3) & (1,424.9) & (1,408.1) & (2,638.5) & (2,315.9) & (2,315.9) \\
+\midrule
+First-stage partial $F$-stat. & 0.31 & 4.86 & --- & 1.94 & 65.53 & --- \\
+First-stage partial $R^2$ & 0.017 & 0.107 & --- & 0.050 & 0.170 & --- \\
+LIML $\kappa$ & --- & --- & 1.021 & --- & --- & 1.000 \\
+Model $F / \chi^2$ stat. & 30.85 & 76.74 & 77.63 & 42.06 & 368.27 & 368.27 \\
+Observations ($N$) & 96 & 64 & 64 & 96 & 96 & 96 \\
+State Clusters ($G$) & 32 & 32 & 32 & 32 & 32 & 32 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} Table reproduces baseline IV specifications from \texttt{Model.ipynb}. Dependent variable is FWL-residualized employment demand ($\widetilde{D}_{it}$). One-way state-clustered standard errors in parentheses (\texttt{debiased=False} in \texttt{linearmodels}). Note that in Columns~(1)--(6), $L1$ non-housing assets and the excluded instrument(s) were not two-way demeaned prior to estimation, and Column~(5)--(6) retain West Bengal; see Section~6 for the corrected shift-share diagnostics. Note that the \citet{lee2022valid} $tF$ threshold for valid 5\% inference at standard critical values is $F > 104.7$. $^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Preliminary Notebook First Stage, Reduced Form, Placebo, and Complier Terciles}\label{tab:diagnostics}
+\small
+\setlength{\tabcolsep}{6pt}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+Specification / Statistic & Coef. / Mean & Std.\ Err. / SD & $t$-stat & $p$-value & $N$ / States \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Panel A: First Stage and Reduced Form}} \\
+First stage ($x_r \sim Z^{\text{budg}}_{it} + \text{controls}$) & 38,300$^{***}$ & 4,731.4 & 8.09 & $<0.001$ & 96 / 32 \\
+Reduced form ($y_r \sim Z^{\text{budg}}_{it} + \text{controls}$) & $2.236\times 10^{7\,***}$ & $1.933\times 10^{6}$ & 11.57 & $<0.001$ & 96 / 32 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Panel B: Gender-Ratio Falsification (Placebo) Tests}} \\
+Contemporaneous: $\text{GenderRatio}_{it} \sim Z^{\text{budg}}_{it}$ & $-8.835$ & 10.058 & $-0.88$ & 0.383 & 96 / 32 \\
+Lead: $\text{GenderRatio}_{it} \sim Z^{\text{budg}}_{i,t+1}$ & $-1.825$ & 2.086 & $-0.87$ & 0.389 & 64 / 32 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Panel C: State-Level First-Stage Slope Terciles (Complier Analysis)}} \\
+Low tercile (min: $-2{,}277{,}905$) & $-262{,}440$ & 670,614 & --- & --- & 11 states \\
+Medium tercile (min: $-68$) & $+29{,}434$ & 21,012 & --- & --- & 10 states \\
+High tercile (max: $+915{,}848$) & $+366{,}999$ & 258,998 & --- & --- & 11 states \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} Table reproduces diagnostics from \texttt{Model.ipynb}. First-stage standard error implied by reported $t$-stat ($8.0948$). Panel~B includes state and year fixed effects with state-clustered standard errors (West Bengal's FY 2023--25 gender ratio carried forward from FY 2022--23). Panel~C reports descriptive moments of state-specific OLS slopes of $x_r$ on $Z^{\text{budg}}_{it}$; 19 of 32 states have strictly positive slopes. $^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+
+\clearpage
+
+\section{Data Archival Note and Variable Construction}\label{app:archival}
+
+Table~\ref{tab:archival} summarizes all datasets used in this study, their geographic and temporal coverage, fiscal-year alignment rules, and current replicability status following the June 2026 termination of CDR access ahead of MGNREGA's July~1, 2026 replacement by VB-G~RAM~G (enacted December 2025). Three data-construction conventions apply consistently across Sections~6--9:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \textbf{Fiscal-year indexing and control lags:} Financial years are indexed by opening calendar year (e.g., FY 2021--22 $= 2021$). In the state-year panel (Table~4), PLFS rural unemployment, LFPR, rural casual market wages (decoded from \texttt{Labour\_Wage\_Rate.parquet} via pure-Python Snappy/dictionary decoding in \texttt{audit\_and\_simulate.py}), and average MGNREGA wages paid enter with a one-year lag (e.g., FY 2020--21 paired with FY 2021--22 outcomes). In the 60:40 material-share test (Section~9.3), exact same-year MGNREGA wages (\texttt{avg\_wage\_paid}) multiply same-year \texttt{mandays}.
+  \item \textbf{Sample cleaning and outlier flags:} Chandigarh's non-numeric ``\texttt{*}'' placeholder in FY 2023--24 PLFS unemployment is cleaned to numeric (removing the \texttt{object}-dtype expansion audited in Appendix~\ref{app:audit}). Dadra \& Nagar Haveli and Daman \& Diu and Lakshadweep are dropped from state-year panels ($G=32$). West Bengal is excluded from non-freeze estimations ($G=31$) due to its Section~27 funding freeze beginning in FY 2022--23. Ladakh's zero FY 2020--21 PLFS market wage is retained in baseline Column~(7) and verified in an exclusion check ($N=120$).
+  \item \textbf{External block-level merges:} The three ISB India Data Portal files (\texttt{\scriptsize employment-generated.csv}, work-category CSV, and Mission Antyodaya 2020) are merged strictly on numeric \texttt{block\_code} (eliminating name-matching errors), reproducible via \texttt{\footnotesize replicate\_block\_panel.py --rebuild}. Note the work-category filename: \texttt{\scriptsize work-structurewise-\allowbreak physical-\allowbreak financial-\allowbreak mandays-\allowbreak progress.csv}.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Source Files, Fiscal-Year Alignment, and Replication Status}\label{tab:archival}
+\small
+\setlength{\tabcolsep}{5pt}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+Dataset / Component & Coverage & Alignment / Key Transform & Replicable? \\
+\midrule
+CDR PostgreSQL microdata & 189.67M applicants & Nov.\ 2025 SQL snapshot & No (access ended) \\
+\texttt{demand\_offer.csv} & 34 states, FY 21--25 & FY opening yr (2021--2024) & Yes (CSV) \\
+\texttt{individual\_asset\_report.csv} & 34 states, FY 21--25 & Non-housing = Total $-$ Housing & Yes (CSV) \\
+\texttt{avg\_wage\_paid.csv} & 34 states, FY 20--24 & Lagged 1 yr (20--21 $\to$ 2021) & Yes (CSV) \\
+PLFS Unemployment \& LFPR & 37 rows, FY 20--24 & Lagged 1 yr; drop Chd.\ ``\texttt{*}'' & Yes (XLSX) \\
+PLFS Market Wages (API) & 36 states, FY 20--24 & \texttt{Labour\_Wage\_Rate.parquet} & Yes (decoded) \\
+IMD Rainfall Statistics & 33 states, 2021--2024 & \% dep.\ vs.\ 1961--2010 normal & Yes (PDF) \\
+2014 Baseline Assets / Demand & 34 states, FY 14--15 & Share = state / national sum & Yes (XLSX) \\
+\texttt{exp\_dmd\_gp\_new.csv} & 255,517 GPs, 31 states & Missing WB FY 23--25 demand & Yes (CSV) \\
+\texttt{Data\_HHs.xlsx} & 33 states/UTs & Static post-asset exit snapshot & Yes (XLSX) \\
+IDP \texttt{employment-generated.csv} & 3.21M GP-yrs, FY 14--26 & 6,718 (6-yr) / 6,409 (12-yr) blks & Yes (ISB IDP) \\
+IDP \texttt{work-structurewise-...csv} & 7.48M rows, FY 20--26 & \rupee{}5.77L Cr.; Cat.\ IV unit costs & Yes (ISB IDP) \\
+Mission Antyodaya (2020) & 7,113 blocks, 95 cols & Pre-period infra.\ controls$^{\ddagger}$ & Yes (ISB IDP) \\
+MA Village Housing (2020) & 632,668 villages & Agg.\ PMAY PWL (7,106 blks)$^{\ddagger}$ & Yes (ISB IDP) \\
+PLFS Unit-Level Microdata & 111,640 rural HHs & Visit 1, FY 22--24 CSVs$^{\S}$ & Yes (MoSPI) \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} Dadra \& Nagar Haveli and Daman \& Diu and Lakshadweep are excluded from all panel estimations, leaving $G=32$ balanced states/UTs ($N=128$; $N=96$ with one-year lags). In the West Bengal audit exclusions, $G=31$ ($N=124$; $N=93$ with one-year lags). $^{\ddagger}$Source: \citet{mord2020missionantyodaya}. $^{\S}$Sources: \citet{mospi2023plfs,mospi2024plfs}.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\clearpage
+\section{Baseline 2014 Exposure Shares and GP Rationing Concentration}\label{app:extra}
+
+Table~\ref{tab:extra_states} lists the top states ranked by FY 2014--15 baseline employment-demand share (driving $Z^{\text{budg}}_{it}$) alongside their FY 2021--22 to FY 2024--25 non-housing asset completions and West Bengal's funding-freeze trajectory.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Top States by 2014 Baseline Demand Share and FY 2021--25 Trajectories}\label{tab:extra_states}
+\small
+\setlength{\tabcolsep}{5pt}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+State & 2014 Demand & Share (\%) & Demand 21--22 & Demand 24--25 & Non-H.\ 21--22 & Non-H.\ 24--25 \\
+\midrule
+West Bengal$^{\dagger}$ & 8,610,826 & 11.78 & 12,242,794 & 1 & 22,152 & 64 \\
+Tamil Nadu & 7,010,533 & 9.59 & 8,355,496 & 7,781,888 & 1,025 & 51 \\
+Madhya Pradesh & 6,664,280 & 9.12 & 12,195,233 & 6,986,087 & 17,401 & 3,613 \\
+Andhra Pradesh & 6,653,555 & 9.10 & 9,734,430 & 8,573,344 & 1 & 0 \\
+Rajasthan & 5,925,382 & 8.11 & 11,335,385 & 8,407,947 & 10,898 & 19,679 \\
+Telangana & 5,686,707 & 7.78 & 4,961,295 & 4,809,122 & 1,339 & 68 \\
+Karnataka$^{*}$ & 4,188,277 & 5.73 & 7,210,661 & 5,877,331 & 9,736 & 10,590 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} $^{\dagger}$West Bengal experienced a central Section~27 funding freeze beginning in FY 2022--23; FY 2022--23 demand was 2,417,331 (2,335 non-housing assets) and FY 2023--24 was 11,817 (725 non-housing assets). $^{*}$Karnataka is included as a benchmark because it is the top producer of non-housing assets in FY 2023--24 (18,711 assets; 6,015,839 demand) and exhibits the highest mean GP rationing gap among major states (8.97 persons in FY 2024--25).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\clearpage
+\section{Dynamic Buffer-Stock Model: State Space, Transition Matrices, and Numerical Checks}\label{app:bellman_num}
+
+This appendix documents the numerical implementation of Section~8.5 (code file:\\ \texttt{solve\_dynamic\_bellman.py}). The model solves a \emph{dynamic buffer-stock problem with exogenous productive-asset grants and endogenous liquid savings}; households do not choose productive investment $I_t$ endogenously.
+
+\paragraph{State-Space Representation and Solution Procedure.}
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \textbf{Endogenous liquid savings ($b_t$):} Table~13's baseline uses the 20-node hand-spaced grid \texttt{B\_GRID} (defined in \texttt{solve\_dynamic\_bellman.py}) on $[0, \text{\rupee{}200,000}]$, finer near $b=0$ ($0, 500, 1000, \ldots, 160000, 200000$). Table~\ref{tab:oa_bellman_conv} compares this exact grid against quadratic power-spaced grids $b_i = b_{\max}\bigl(\frac{i}{N_b-1}\bigr)^2$ using identical common random numbers ($n_{\text{hh}}=8{,}000$, seeds 2026 for steady state and 123 for IRF).
+  \item \textbf{Exogenous productive-asset path ($A_t$) and timing:} No separate endogenous $A$-grid is used. Steady-state value functions $V_{\text{ss}}(b_t, z_t, R_t)$ are computed via Value Function Iteration (VFI) with 15-step Howard policy evaluation ($\text{tol}=10^{-6}$). Construction occurs at $t=0$ (no asset income, $+15$-day cap relaxation). Starting at $t=1$, gross income $\theta A_t$ begins at $\theta A_0 = \text{\rupee{}8,060/yr}$ (implied $\theta = 8{,}060/39{,}650 \approx 0.2033$ gross, before maintenance/failure) and decays via $A_t=(1-\delta)^{t-1}A_0$ ($\delta=0.10$); policies $\{b'_{t}, d^d_t, d^r_t\}$ are solved by finite-horizon backward induction ($t=12,\ldots,0$) ending at $V_{\text{ss}}$.
+  \item \textbf{Latent-demand disutility equivalence ($-\phi d_t^d$ vs.\ $-\phi d_t^r$):} Maximizing explicitly over latent demand $d_t^d \in [0,\bar{d}]$ with $d_t^r=\min\{d_t^d, R_t\}$ and payoff $u(c_t)-\phi d_t^d$ yields bit-for-bit identical solutions to $-\phi d_t^r$ because $\phi>0$ and continuation values do not depend on $d_t^d$: $\max|\Delta V|=0.00$, $\max|d_t^d - d_t^r|=0.00$, $\max|\Delta b|=0$, and $\max|\Delta c|=0.00$.
+  \item \textbf{Private-income Markov chain ($z_t$):} 5-state Tauchen discretization of $z_t = \rho_z z_{t-1} + \sigma_z \varepsilon_t$ with $\rho_z=0.60$, $\sigma_z=0.74$, $m=2.0$, and $\bar{Y}^p = \text{\rupee{}16,857/yr}$. The five log-income nodes $-1.850$, $-0.925$, $0.000$, $+0.925$, and $+1.850$ map to annual earnings of \rupee{}2,651, \rupee{}6,684, \rupee{}16,857, \rupee{}42,511, and \rupee{}107,207.
+  \item \textbf{Administrative rationing Markov chain ($R_t$):} 2-state structural approximation calibrated to GP-panel incidence ($\bar{r}=10.36\%$) and repeat probability ($p_{11}=35.00\%$), yielding entry probability $p_{01} = \bar{r}(1-p_{11})/(1-\bar{r}) = 7.51\%$. Baseline caps are $(100, 50)$ days; the VB-G~RAM~G squeeze sets $\bar{d}=125$ with low cap $25$ days, $\bar{r}=27.9\%$, and $p_{11}=50.0\%$.
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Tauchen 5-State Income Transition Matrix ($P_z$) and Rationing Chain ($P_R$)}\label{tab:oa_trans}
+\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}l r r r r r @{\hspace{18pt}} l r r@{}}
+\toprule
+$z_i \to z_j$ & $z_0$ & $z_1$ & $z_2$ & $z_3$ & $z_4$ & $R_i \to R_j$ & High & Low \\
+\midrule
+$z_0$ ($-1.850$) & 0.3538 & 0.4554 & 0.1740 & 0.0164 & 0.0004 & Base High ($100$ d) & 0.9249 & 0.0751 \\
+$z_1$ ($-0.925$) & 0.1303 & 0.4194 & 0.3657 & 0.0802 & 0.0043 & Base Low ($50$ d) & 0.6500 & 0.3500 \\
+$z_2$ ($0.000$)  & 0.0304 & 0.2356 & 0.4680 & 0.2356 & 0.0304 & Squeeze High ($100$ d) & 0.8065 & 0.1935 \\
+$z_3$ ($+0.925$) & 0.0043 & 0.0802 & 0.3657 & 0.4194 & 0.1303 & Squeeze Low ($25$ d) & 0.5000 & 0.5000 \\
+$z_4$ ($+1.850$) & 0.0004 & 0.0164 & 0.1740 & 0.4554 & 0.3538 & & & \\
+\bottomrule
+\end{tabular}
+\end{threeparttable}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Reconciled Bellman Grid Convergence, Rationing Sensitivity, and SMM Private-Days Sensitivity}\label{tab:oa_bellman_conv}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}l r r r r r r r@{}}
+\toprule
+Specification & $d^{r*}$ (d) & Mean $b_t$ (\rupee) & Top Cap (\%) & Rat.\ (\%) & Sq.\ CEV\% & $t\!=\!1$ $\Delta d$ & 10-yr PV (\%) \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Panel A: Reconciled Savings Grid Comparison ($n_{\text{hh}}=8{,}000$, CRN Seeds 2026/123)}} \\
+Table~13 \texttt{B\_GRID} ($N_b=20, 200$k) & 31.16 & 31,733 & 1.8 & 4.4 & $-3.50$ & $-13.83$ & \rupee{}21,395 (54.0\%) \\
+Power $N_b=20, b_{\max}=200$k & 30.04 & 37,515 & 3.0 & 3.8 & $-4.09$ & $-13.34$ & \rupee{}20,745 (52.3\%) \\
+Power $N_b=40, b_{\max}=200$k & 29.60 & 39,279 & 2.8 & 3.7 & $-3.66$ & $-13.09$ & \rupee{}20,529 (51.8\%) \\
+Power $N_b=80, b_{\max}=200$k & 29.55 & 39,237 & 2.5 & 3.7 & $-3.59$ & $-13.00$ & \rupee{}20,329 (51.3\%) \\
+Power $N_b=40, b_{\max}=300$k & 28.90 & 44,606 & 0.7 & 4.0 & $-3.48$ & $-12.68$ & \rupee{}19,666 (49.6\%) \\
+Power $N_b=40, b_{\max}=400$k & 29.55 & 46,240 & 0.1 & 3.7 & $-3.65$ & $-13.05$ & \rupee{}20,687 (52.2\%) \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Panel B: Administrative Rationing Sensitivity (Table~13 \texttt{B\_GRID}, $n_{\text{hh}}=8{,}000$, CRN)}} \\
+$\text{cap}_{\text{lo}}=35$ days & 30.20 & 33,367 & 1.8 & 4.5 & $-2.64$ & $-13.32$ & \rupee{}20,258 (51.1\%) \\
+$\text{cap}_{\text{lo}}=50$ days (base) & 31.16 & 31,733 & 1.8 & 4.4 & $-3.50$ & $-13.83$ & \rupee{}21,395 (54.0\%) \\
+$\text{cap}_{\text{lo}}=65$ days & 31.41 & 31,431 & 1.8 & 2.4 & $-3.87$ & $-13.73$ & \rupee{}21,019 (53.0\%) \\
+$\bar{r}=5.0\%$ incidence & 31.57 & 31,448 & 1.8 & 2.2 & $-3.97$ & $-13.91$ & \rupee{}21,467 (54.1\%) \\
+$\bar{r}=15.0\%$ incidence & 30.67 & 32,011 & 1.8 & 6.0 & $-3.00$ & $-13.40$ & \rupee{}20,849 (52.6\%) \\
+$p_{11}=0.20$ persistence & 31.04 & 31,779 & 1.8 & 3.8 & $-3.43$ & $-13.65$ & \rupee{}21,170 (53.4\%) \\
+$p_{11}=0.50$ persistence & 31.06 & 31,678 & 1.8 & 4.3 & $-3.40$ & $-13.75$ & \rupee{}21,263 (53.6\%) \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Panel C: SMM Sensitivity to Assumed Annual Private-Employment Days ($w_p=$\rupee{}421.42/d, $\sigma=2.0$ fixed)}} \\
+Days ($\bar{Y}^p$, \rupee/yr) & $\hat{c}^*$ (\rupee k) & $\hat{\sigma}_z$ & $\hat{\mu}_R$ (d) & $\hat{\rho}_R$ & $J$ (df=2) & $A_{\text{req}}$ (\rupee) & Sq25 $d$ / CEV\% \\
+\midrule
+25 days (10,536) & 23.57 & 2.131 & 114.2 & 0.76 & 1.349 & 9,067 & 40.96 / $-11.68$ \\
+40 days (16,857, base) & 28.59 & 0.739 & 106.9 & 0.57 & 0.121 & 8,044 & 40.96 / $-5.56$ \\
+60 days (25,285) & 36.64 & 0.416 & 105.3 & 0.58 & 0.723 & 7,826 & 41.01 / $-3.82$ \\
+80 days (33,714) & 45.04 & 0.289 & 106.3 & 0.74 & 2.441 & 7,780 & 40.92 / $-3.03$ \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} Panels~A--B use $\beta=0.90$, $r=0.04$, $\delta=0.10$, $\sigma=2.0$, $c^*=$\rupee{}28.56k, $n_{\text{hh}}=8{,}000$, and identical CRN shocks (seeds 2026 SS, 123 IRF). The first row of Panel~A reproduces Table~13 exactly. Power grids are coarser near $b=0$ than hand-spaced \texttt{B\_GRID}, explaining level shifts between rows 1 and 2; discrete node placement produces mild non-monotonicity in mean $d$ at $b_{\max}=\text{\rupee{}300k}$ ($28.90$ vs.\ $29.55$ at \rupee{}400k), so upper-bound results demonstrate \emph{similar magnitudes} rather than strict monotonic convergence. In Panel~C ($S=8{,}000$, fixed $\sigma=2.0$), $A_{\text{req}}$ matches $-45.05\%$ mean-days drop; Sq25 CEV\% is floor-free CRRA(1.5).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\clearpage
+\section{Supplementary Block-Level Robustness Tables}\label{app:block_rob}
+
+This appendix reports the complete numerical tables behind Section~9: (i)~\citet{oster2019unobservable} selection bounds, (ii)~the 11-year $\text{PWL}_{2020}$ reduced-form event study, (iii)~the continuous $\text{Cat4}\times\text{NonH\%}$ composition interaction, (iv)~explicit post-2020 depreciated asset stocks $A_{bt}(\delta)$, and (v)~balanced versus unbalanced / zero-demand block sample comparisons.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Oster (2019) Bounds and Continuous Asset-Composition Interaction (LD 2020$\to$2024)}\label{tab:oa_oster_int}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textit{Panel A: Oster (2019) Coefficient-Stability Bounds ($N=5{,}339$ Blocks, 628 Districts)}} \\
+\midrule
+Comparison & Short $\hat{\beta}_o$ ($R^2_o$) & Full $\hat{\beta}_t$ ($R^2_t$) & $R_{\max}$ Mult. & $R_{\max}$ & $\delta^*$ & $\beta^*(\delta=1)$ \\
+\midrule
+Unrestricted (no $\Sigma$Exp) & $-0.0107$ (0.00017) & $-0.0360$ (0.05883) & $1.3\times$ & 0.0765 & $-0.43$ & $-0.0436$ \\
+Unrestricted (no $\Sigma$Exp) & $-0.0107$ (0.00017) & $-0.0360$ (0.05883) & $1.5\times$ & 0.0882 & $-0.71$ & $-0.0487$ \\
+Unrestricted (no $\Sigma$Exp) & $-0.0107$ (0.00017) & $-0.0360$ (0.05883) & $2.0\times$ & 0.1177 & $-1.43$ & $-0.0614$ \\
+Fixed budget (+ $\Sigma$Exp) & $-0.0431$ (0.02536) & $-0.0360$ (0.05883) & $1.3\times$ & 0.0765 & $+2.70$ & $-0.0322$ \\
+Fixed budget (+ $\Sigma$Exp) & $-0.0431$ (0.02536) & $-0.0360$ (0.05883) & $1.5\times$ & 0.0882 & $+4.50$ & $-0.0300$ \\
+Fixed budget (+ $\Sigma$Exp) & $-0.0431$ (0.02536) & $-0.0360$ (0.05883) & $2.0\times$ & 0.1177 & $+9.00$ & $-0.0245$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Panel B: Continuous Interaction $\text{Cat4}\times\text{State IAR Non-Housing Share}$ ($N=4{,}519$, 22 States)}} \\
+\midrule
+Term / Implied Slope & Coef. & SE (Dist.) & $t_d$ & SE (State) & $t_s$ & $R^2_w$ \\
+\midrule
+$\text{Cat4}$ (at NonH\% $=0\%$) & $-0.0657^{**}$ & 0.0296 & $-2.22$ & 0.0628 & $-1.05$ & 0.0463 \\
+$\text{Cat4}\times\text{NonH\%}$ (interaction) & $+0.0473$ & 0.0518 & $+0.91$ & 0.0741 & $+0.64$ & \\
+Implied slope at 60\% NonH\% & $-0.0373$ & --- & --- & --- & --- & \\
+Implied slope at 100\% NonH\% & $-0.0184$ & --- & --- & --- & --- & \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} Panel~A reports within-district $R^2_w$; Oster bounds do not eliminate reverse causality, time-varying targeting, or measurement error. Panel~B excludes Andhra Pradesh (only 3 IAR entries) and includes District FE, 2015--19 pre-trends, cumulative expenditure, and 6 Mission Antyodaya (2020) controls; significance stars reflect district-clustered SEs ($^{**}p<0.05$).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Full 11-Year PMAY-G $\text{PWL}_{2020}$ Event-Study Coefficients (Ref.\ = FY 2019--20)}\label{tab:oa_pwl_es}
+\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}l r r r r r l@{}}
+\toprule
+Financial Year & Coef. & SE (Dist.) & $t_d$ & SE (State) & $t_s$ & Period \\
+\midrule
+FY 2015--16 & $-0.0045$ & 0.0107 & $-0.42$ & 0.0132 & $-0.34$ & Pre-period \\
+FY 2016--17 & $+0.0035$ & 0.0098 & $+0.36$ & 0.0103 & $+0.34$ & Pre-period \\
+FY 2017--18 & $+0.0032$ & 0.0079 & $+0.41$ & 0.0107 & $+0.30$ & Pre-period \\
+FY 2018--19 & $+0.0027$ & 0.0064 & $+0.43$ & 0.0075 & $+0.37$ & Pre-period \\
+FY 2019--20 & $0.0000$ & --- & --- & --- & --- & Reference year \\
+FY 2020--21 & $+0.0059$ & 0.0083 & $+0.70$ & 0.0089 & $+0.66$ & Post-baseline \\
+FY 2021--22 & $-0.0001$ & 0.0080 & $-0.01$ & 0.0085 & $-0.01$ & Post-baseline \\
+FY 2022--23 & $-0.0032$ & 0.0089 & $-0.36$ & 0.0090 & $-0.36$ & Post-baseline \\
+FY 2023--24 & $-0.0036$ & 0.0098 & $-0.36$ & 0.0114 & $-0.31$ & Post-baseline \\
+FY 2024--25 & $-0.0014$ & 0.0105 & $-0.13$ & 0.0115 & $-0.12$ & Post-baseline \\
+FY 2025--26 & $-0.0107$ & 0.0110 & $-0.97$ & 0.0140 & $-0.76$ & Post-baseline \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} Within-district regressions of $\ln D_{bt}-\ln D_{b,2019}$ on $\ln(1+100\,\text{PWL}_{2020}/\text{RegHH})$, 6 MA (2020) controls, and District FE ($N=5{,}339$ blocks, 628 districts, 29 states).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Depreciated Asset Stocks $A_{bt}(\delta)$ and Balanced vs.\ Unbalanced Sample Comparisons}\label{tab:oa_stock_sample}
+\scriptsize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+\multicolumn{6}{@{}l}{\textit{Panel A: Post-2020 Depreciated Stock $A_{bt}(\delta)=\sum_{\tau\le t}(1-\delta)^{t-\tau}I_{b\tau}$ (FY 2022--25, $N=26{,}872$)}} \\
+\midrule
+Spec. & Flow $\Delta\ln(1\!+\!I_t)$ & (SE$_d$/SE$_s$) & Stock $\Delta\ln(1\!+\!A_{t-1})$ & (SE$_d$/SE$_s$) & LD 20$\to$24 \\
+\midrule
+$\delta=0.05$, no Exp & $+0.0114^{***}$ & (0.0017/0.0023) & $-0.0105^{**}$ & (0.0043/0.0056) & $-0.0351^{**}$ (0.0175) \\
+$\delta=0.05$, $+$Exp & $+0.0031^{**}$ & (0.0015/0.0016) & $-0.0085^{**}$ & (0.0034/0.0048) & --- \\
+$\delta=0.10$, no Exp & $+0.0114^{***}$ & (0.0017/0.0023) & $-0.0105^{**}$ & (0.0042/0.0054) & $-0.0340^{*}$ (0.0178) \\
+$\delta=0.10$, $+$Exp & $+0.0030^{**}$ & (0.0015/0.0016) & $-0.0084^{**}$ & (0.0033/0.0047) & --- \\
+$\delta=0.15$, no Exp & $+0.0113^{***}$ & (0.0017/0.0022) & $-0.0104^{**}$ & (0.0041/0.0053) & $-0.0328^{*}$ (0.0181) \\
+$\delta=0.15$, $+$Exp & $+0.0030^{**}$ & (0.0015/0.0016) & $-0.0083^{**}$ & (0.0033/0.0046) & --- \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Panel B: Block Sample Selection: FD(0,1,2) Sensitivity (FY 2023--25, District$\times$Year FE)}} \\
+\midrule
+Sample Spec. & Blks/$N$ & $\Delta\text{Cat4}_t$ (SE$_d$) & $\Delta\text{Cat4}_{t-1}$ (SE$_d$) & $\Delta\text{Cat4}_{t-2}$ (SE$_d$) & Notes \\
+\midrule
+A: Bal.\ $>0$, $\ln D$ & 6,718/20,154 & $+0.0117^{***}$ (0.0020) & $-0.0046^{**}$ (0.0023) & $-0.0036^{*}$ (0.0019) & 0 zero rows \\
+B: Unbal.\ $>0$, $\ln D$ & 6,866/20,308 & $+0.0135^{***}$ (0.0025) & $-0.0028$ (0.0029) & $-0.0028$ (0.0021) & +148 sm.\ blks \\
+C: Unbal.\ all, $\ln(1\!+\!D)$ & 6,866/20,397 & $+0.0165^{***}$ (0.0060) & $+0.0041$ (0.0057) & $+0.0065$ (0.0053) & +89 zero pairs \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} Significance stars in both panels reflect district-clustered SEs ($^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$). Panel~A LD 20$\to$24 uses $N=5{,}339$ blocks (SE$_d$ in parentheses; $\delta=0.00$: $-0.0360^{**}$). \textit{Zero-demand reconciliation (Panel~B):} The underlying non-WB panel contains 163 block-year rows with $D_{bt}=0$ across FY 2020--25 (52, 22, 18, 24, 24, 23 by year). Inside the FD(0,1,2) estimation window (FY 2023--25), 90 block-year pairs satisfy $D_{bt}=0$ or $D_{b,t-1}=0$ (24 with $D_t=0, D_{t-1}>0$; 20 with $D_t>0, D_{t-1}=0$; 46 with both zero). Exactly 1 pair (\texttt{block\_code 7544}, FY 2024--25) is excluded due to missing FY 2021--22 lags, leaving exactly $20{,}397 - 20{,}308 = 89$ additional observations entering Spec.~C. Excluded non-WB blocks ($n=148$; 72 balanced with $\ge 1$ zero demand row, 76 missing $\ge 1$ year) average 6,778 registered HHs, 5,756 demanding persons, 417 Cat.~IV completions, and \rupee{}750.8 lakh expenditure (vs.\ 21,542, 14,683, 860, and \rupee{}1,387.7 lakh in Spec.~A).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\clearpage
+{\footnotesize\setstretch{0.96}\setlength{\bibsep}{1.0pt}
+\bibliographystyle{ecta}
+\bibliography{References}
+}
+\end{document}

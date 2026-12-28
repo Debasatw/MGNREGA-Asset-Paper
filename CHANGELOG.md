@@ -1,0 +1,35 @@
+# Revision Changelog
+
+## December 28, 2026 — Independent-Review Revision (`suggestions.md`)
+
+### Priority 1: Essential Corrections
+- **Epistemic discipline & Abstract (#1):** Rewrote the abstract to separate theoretical predictions, empirical conditional associations, structural model simulations, and unidentified causal effects; replaced over-strong wording ("confirms", "proves", "cleanest block IV", "zero collider bias") across the manuscript.
+- **Unit reconciliation (#2):** Added explicit reconciliation paragraph in Section 8.1 distinguishing MIS household-day entitlements (`45.553` person-days per demanding household) from the single-earner/per-adult-equivalent consumption scale (`c* = Rs. 28,601/yr`, `Y_bar^p = Rs. 16,857/yr`) and PLFS multi-earner household consumption (`Rs. 106.6k–126.0k/yr`).
+- **Exogenous asset grants & numerical transparency (#3):** Renamed Section 8.5 to *Dynamic Buffer-Stock Model with Exogenous Productive-Asset Grants*, clarifying that `V(b, z, R; A_t)` uses no endogenous `A`-grid and solves the decaying path via backward induction.
+- **Extensive vs. intensive margin (#4):** Separated `Rs. 8,060/yr` (calibrated to the `-45.05%` mean-days reduction) from `Rs. 9,700/yr` (45.05% extensive-margin zero-demand exit) everywhere.
+- **Notation & `phi` definition (#5):** Standardized `d_t^d` (demanded) vs. `d_t^r = min{d_t^d, R_t}` (realized) and defined composite `phi`.
+- **Fiscal benchmark framing (#6):** Reframed `Rs. 21,395 (54.0%)` as *ten-year present value of simulated MGNREGA wage outlays avoided*, listing all omitted costs/benefits.
+
+### Priority 2: Empirical & Methodological Upgrades
+- **Explicit depreciated asset stocks (#7):** Added `A_{bt}(delta)` for `delta = 0.05, 0.10, 0.15` (FY 2022–25, `N = 26,872`, and LD 2020->24); Online Appendix Table F3 Panel A.
+- **Unbalanced / zero-demand block sample (#8):** Audited 148 excluded non-WB blocks (`Spec A / B / C` with `ln(1+D)`); transparently reported lag attenuation/reversal (`+0.0041 / +0.0065` in `Spec C`); Online Appendix Table F3 Panel B.
+- **Oster (2019) bounds (#9):** Reported unrestricted vs. fixed-budget inputs (`b_o, b_t, R^2_o, R^2_t, R_max, delta*, b*`) at `1.3x, 1.5x, 2.0x`; Online Appendix Table F1 Panel A.
+- **PWL2020 IV repositioning (#10):** Highlighted weaker `F_s`, wide AR CIs, housing-deprivation exclusion caveat, and housing-convergence channel.
+- **Continuous asset-composition interaction (#11):** Reported `Cat4 x NonH%` interaction (`-0.0657**` at 0%, `+0.0473` interaction, `-0.0373` at 60%, `-0.0184` at 100%) and full uncertainty; Online Appendix Table F1 Panel B.
+- **Bellman grid convergence (#12):** Checked `N_b = 20, 40, 80` and `b_max = 200k, 300k, 400k` (Online Appendix Table E2 Panel A); replaced "wide untruncated grid" with "wide bounded grid with low upper-bound mass".
+- **Rationing sensitivity (#13):** Varied `cap_lo = 35, 50, 65`, `r_bar = 5.0%, 10.4%, 15.0%`, and `p_11 = 0.20, 0.35, 0.50` (Online Appendix Table E2 Panel B).
+
+### Priority 3: Appendix, Reproducibility & Presentation
+- **Standalone Online Appendix (`Online_Appendix.pdf`, #14 & #16):** Moved Appendices B–D completely out of `main.pdf` (retaining Appendix A proofs in `main.pdf`) and added Appendices E–F containing all 10 requested technical/robustness items.
+- **Replication package docs (#15):** Added `requirements.txt`, `CHANGELOG.md`, and updated `README.md` with retrieval dates, exact source descriptions, and public vs. non-accessible CDR boundaries.
+- **Conclusion & Table 18 (#17 & #19):** Reorganized Conclusion around the 7 requested points + guiding quote; condensed Introduction contributions to 3 pillars; replaced subjective 1–5 credibility scores in Table 18 with objective evidence-type tags.
+
+## Second Independent Review Pass (December 2026)
+
+1. **Equation (23) & latent-demand equivalence:** Replaced `-phi * d_t^r` with `-phi * d_t^d` in Section 8.5 (`solve_dynamic_bellman.py --check-equiv` confirms `max|dV|=0.00`, `max|d^d-d^r|=0.00`, `max|db|=0`, `max|dc|=0.00`).
+2. **Block-panel sample definitions:** Standardized 6,718 (6-yr balanced FY 2020–26, ₹5.77 lakh crore works), 6,409 (12-yr balanced FY 2014–26), and 5,339 (matched LD FY 2020–24) across Abstract, Intro, Section 9, Table 14, and Online Appendix Table 22; separated 255,517 GPs (31 non-freeze states) from 32-state TWFE.
+3. **District vs. state inference clarity:** Removed unexplained significance stars from Abstract, Table 18, and Conclusion; added explicit district-star notes to Online Appendix Tables 26 and 28; moderated Section 9.1 wording ("sign pattern predicted", "conditional on cumulative total expenditure", "suggestive heterogeneity patterns").
+4. **Bellman Table 13 / Table 25 reconciliation:** Re-ran all grid and rationing checks with unified `n_hh=8,000` and CRN seeds `2026`/`123`, reproducing Table 13 row-for-row (`31.16d`, `₹31,733`, `-3.50%`, `-13.83d`, `₹21,395`) and documenting the `b_max=300k` discrete-node non-monotonicity (`28.90d` vs. `29.55d`).
+5. **Zero-demand observation reconciliation (Table 28):** Reconciled 163 zero-demand block-year rows (FY 2020–25) → 90 zero pairs in FY 2023–25 → 1 excluded (`block_code 7544`, missing FY 2021–22 lags) → exact `89` (`20,397 - 20,308`).
+6. **Capital-stock & yield timing + 40-day SMM sensitivity:** Explicitly defined `A_0`, gross yield `theta = 8,060/39,650 ≈ 0.2033`, and `t=0`/`t=1` timing; added SMM re-estimation across `25, 40, 60, 80` assumed private-employment days (Online Appendix Table 25 Panel C).
+7. **Consistency fixes:** Standardized weighted national exit rate to `45.05%`, updated Section 1.2 framing away from "focused causal question", polished Abstract institutional transition phrasing, and added table-to-script/seed mapping and redistribution guidance to `README.md`.
