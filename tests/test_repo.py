@@ -151,6 +151,28 @@ class TestSMMOptimizerReduced(unittest.TestCase):
         self.assertEqual(len(ms), 6)
         self.assertTrue(all(math.isfinite(s) and s >= 0.0 for s in ses))
 
+    def test_nelder_mead_sorts_before_max_iter_return(self):
+        # Final (1st) iteration reflects worst vertex onto a better minimum; must return that best point
+        def q(x):
+            return (x[0] - 2.0) ** 2 + (x[1] - 2.0) ** 2
+        best_x, best_f, it, conv, status, f_sp, x_dm = aas._nelder_mead(
+            q, [0.5, 0.5], [1.0, 1.0], max_iter=1, tol=1e-12, x_tol=1e-12, return_diag=True
+        )
+        self.assertFalse(conv)
+        self.assertEqual(status, "MAX_ITER_REACHED")
+        self.assertAlmostEqual(best_f, q(best_x), places=12)
+        self.assertLessEqual(best_f, q([0.5, 0.5]) + 1e-12)
+        self.assertGreaterEqual(f_sp, 0.0)
+        self.assertGreaterEqual(x_dm, 0.0)
+
+    def test_vfi_stops_on_post_howard_residual_and_tight_limit(self):
+        zg, Pz = sdb.tauchen(5, rho=0.60, sig_eps=0.74, m=2.0)
+        rc, Pr = sdb.rat_chain(100.0, 50.0, 0.35, 0.1036)
+        _, _, _, _, _, it1, res1, conv1, _ = sdb.solve_vfi_diag(zg, Pz, rc, Pr, max_iter=1, tol=1e-12)
+        self.assertEqual(it1, 1)
+        self.assertFalse(conv1)
+        self.assertGreater(res1, 1e-12)
+
 
 if __name__ == "__main__":
     unittest.main()

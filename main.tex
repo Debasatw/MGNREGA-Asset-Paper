@@ -418,7 +418,7 @@ Time is discrete, $t = 0, 1, 2, \ldots, \infty$, and households discount future 
 \end{equation}
 where $\bar{d}=100$ is the statutory ceiling under MGNREGA, and $u(\cdot)$ satisfies $u' > 0$, $u'' < 0$, and the Inada condition $\lim_{c \downarrow \underline{c}} u'(c) = \infty$. Modeling $\phi$ as a linear cost per \emph{demanded} day captures both manual-labor disutility and the bureaucratic time/travel cost of formally applying for work at the Gram Panchayat.
 
-Local economic conditions evolve according to a Markov shock $s_t \in \mathcal{S}$ with transition kernel $\Pr(s_{t+1} = s' \mid s_t = s) = \pi(s' \mid s)$. Crucially, I augment the baseline shock process with the household's stock of \emph{durable non-housing individual assets}, $A_t \ge 0$, which evolves according to:
+Local economic conditions evolve according to the structural state-transition equation $s_{t+1} = g(s_t, d_t, \epsilon_{t+1})$ with i.i.d.\ innovation $\epsilon_{t+1}$, which induces the Markov transition kernel $\pi(s' \mid s, d) \equiv \Pr(g(s, d, \epsilon') = s')$ (reducing to a demand-independent kernel $\pi(s' \mid s)$ in the special case $g_d = 0$). Crucially, I augment the baseline shock process with the household's stock of \emph{durable non-housing individual assets}, $A_t \ge 0$, which evolves according to:
 \begin{equation}
   A_{t+1} = (1 - \delta) A_t + I_t, \qquad \delta \in (0,1), \label{eq:asset_lom}
 \end{equation}
@@ -446,24 +446,29 @@ with $\partial R / \partial w_g < 0$ (higher program wages tighten fixed nominal
 
 \subsection{Dynamic Optimization and KKT Conditions}
 
-Given state vector $\omega_t = (s_t, A_t)$ and current asset-construction flow $I_t$, the household chooses latent demand $d_t \in [0, \bar{d}]$ to maximize expected discounted lifetime utility. Adopting a single structural state-transition representation $s' = g(s, d, \epsilon')$ with i.i.d.\ innovation $\epsilon'$, the Bellman equation is:
+Given state vector $\omega_t = (s_t, A_t)$ and an exogenous sequence of asset-construction flows $\{I_t\}_{t=0}^{\infty}$ (so the value function is indexed by time $t$; subscripts are suppressed in stationary benchmarks where $I_t \equiv \bar{I}$), the household chooses latent demand $d_t \in [0, \bar{d}]$ to maximize expected discounted lifetime utility. Using the structural transition $s' = g(s, d, \epsilon')$, the Bellman equation is:
 \begin{equation}
-  V(s,A;I) = \max_{d \in [0,\bar{d}]} \left\{ \E\!\big[u(Y^p + w_g \min\{d, R\}) \mid s\big] - \phi d + \beta\,\E_{\epsilon'}\!\big[V\bigl(g(s,d,\epsilon'),A';I'\bigr)\big] \right\}, \label{eq:bellman}
+  V_t(s,A) = \max_{d \in [0,\bar{d}]} \left\{ \E\!\big[u(Y^p + w_g \min\{d, R_t\}) \mid s\big] - \phi d + \beta\,\E_{\epsilon'}\!\big[V_{t+1}\bigl(g(s,d,\epsilon'),A'\bigr)\big] \right\}, \label{eq:bellman}
 \end{equation}
 subject to \eqref{eq:asset_lom} and \eqref{eq:ration}, where $\partial g/\partial d \ge 0$ captures any persistent state feedback from current participation (e.g., administrative eligibility, learning, or skill retention).
 
-Because the $\min\{\cdot,\cdot\}$ operator creates a kink at $d = R(w_g, s, I)$, the objective is piecewise differentiable in $d$ and yields three distinct regimes:
+Because the $\min\{\cdot,\cdot\}$ operator creates a kink at $d = R_t(w_g, s, I_t)$, denote the left and right one-sided derivatives at $d = R_t$ by
+\[
+  L_- = w_g \E\!\big[u'(c)\mid s\big] + \beta\,\E_{\epsilon'}\!\bigl[V_{s'} g_d\bigr] - \phi, \qquad
+  L_+ = \beta\,\E_{\epsilon'}\!\bigl[V_{s'} g_d\bigr] - \phi,
+\]
+where $V_{s'} \equiv \partial V_{t+1}(s',A')/\partial s'$ and $g_d \equiv \partial g(s,d,\epsilon')/\partial d$. The piecewise-differentiable objective yields three regimes:
 \begin{enumerate}
-  \item \textbf{Infeasible over-demand ($d > R$):} For any $d > R(w_g, s, I)$, $d^r = R$ is invariant to $d$, so marginal consumption utility is zero while marginal application cost is $-\phi < 0$. Hence, when $\partial g/\partial d = 0$ (or whenever continuation benefits are smaller than $\phi$), a rational household \emph{never} selects $d^* > R$.
-  \item \textbf{Interior unconstrained demand ($0 < d^* < R$):} Here $d^r = d$, and the first-order condition equates marginal current and continuation benefits to the marginal disutility of demanding work:
+  \item \textbf{Infeasible over-demand ($d > R_t$):} For any $d > R_t$, realized employment $d^r = R_t$ is invariant to $d$, so marginal consumption utility is zero while marginal cost is $-\phi$ and any continuation benefit is $\beta \E_{\epsilon'}[V_{s'} g_d]$. To rule out rational over-demand above the cap, assume $L_+ \le 0$ (satisfied automatically whenever $g_d = 0$, or whenever $\beta \E_{\epsilon'}[V_{s'} g_d] \le \phi$).
+  \item \textbf{Interior unconstrained demand ($0 < d^* < R_t$):} Here $d^r = d$, and the first-order condition sets $L_- = 0$:
   \begin{equation}
-    w_g \E\!\big[u'(c) \mid s\big] + \beta\,\E_{\epsilon'}\!\left[\frac{\partial V(s',A')}{\partial s'}\frac{\partial g(s,d,\epsilon')}{\partial d}\right] = \phi. \label{eq:foc_int}
+    w_g \E\!\big[u'(c) \mid s\big] + \beta\,\E_{\epsilon'}\!\left[\frac{\partial V_{t+1}(s',A')}{\partial s'}\frac{\partial g(s,d,\epsilon')}{\partial d}\right] = \phi. \label{eq:foc_int}
   \end{equation}
-  \item \textbf{Corner at the rationing limit ($d^* = R$):} When the marginal benefit evaluated at $R$ meets or exceeds $\phi$, the KKT condition yields a binding corner solution:
+  \item \textbf{Corner at the rationing limit ($d^* = R_t$):} A binding kink optimum requires both one-sided conditions, $L_- \ge 0$ and $L_+ \le 0$, i.e.,
   \begin{equation}
-    w_g \E\!\Big[u'\!\big(Y^p(s,A) + w_g R(w_g,s,I)\big) \;\Big|\; s\Big] + \beta\,\E_{\epsilon'}\!\left[\frac{\partial V(s',A')}{\partial s'}\frac{\partial g(s,d,\epsilon')}{\partial d}\right] \ge \phi, \label{eq:kkt_corner}
+    w_g \E\!\Big[u'\!\big(Y^p(s,A) + w_g R_t\big) \;\Big|\; s\Big] + \beta\,\E_{\epsilon'}\!\bigl[V_{s'} g_d\bigr] \ge \phi \ge \beta\,\E_{\epsilon'}\!\bigl[V_{s'} g_d\bigr], \label{eq:kkt_corner}
   \end{equation}
-  so observed employment equals the administrative cap, $d^{r*} = R(w_g, s, I)$.
+  so observed employment equals the administrative cap, $d^{r*} = R_t(w_g, s, I_t)$.
 \end{enumerate}
 
 \paragraph{Ex-Ante vs.\ Ex-Post Information Timing.} It is important to distinguish two timings of current private-income realization. Under \emph{ex-ante} choice, the household chooses $d_t$ \emph{before} the current income shock resolves, so \eqref{eq:foc_int}--\eqref{eq:kkt_corner} retain the expectation $\E[u'(c)\mid s]$ (governing the contemporaneous risk effect in Proposition~\ref{prop:vol}). Under \emph{ex-post} choice, the household observes $Y_t^p(s_t, A_t)$ \emph{before} choosing $d_t$, eliminating current-period expectation uncertainty inside \eqref{eq:foc_int}. Equation~\eqref{eq:opt_rule} below, the Section~\ref{sec:sim} Monte Carlo simulation (Table~\ref{tab:mc_sim}), the Section~\ref{sec:smm} SMM estimation and counterfactuals (Tables~\ref{tab:smm_est}--\ref{tab:smm_sens}), and the Section~\ref{sec:bellman} Bellman model (Table~\ref{tab:bellman_dyn}) all implement this \emph{ex-post} static/Markov-income timing.
@@ -478,13 +483,13 @@ Equation~\eqref{eq:opt_rule} corrects a common omission in hand-to-mouth formula
 
 Suppose current demand affects future earning prospects through the additive structural transition $s' = g(s, d, \epsilon')$ with $\partial g/\partial d = \kappa \ge 0$ and general persistence $\partial g/\partial s$ (equal to $\rho$ in the AR(1) specification $z_{t+1} = \rho z_t + \epsilon_{t+1}$ and $1$ in the local-linear benchmark). Differentiating \eqref{eq:bellman} with respect to $s$ using the envelope theorem distinguishes the two regimes because $R(w_g, s, I)$ depends on $s$:
 \begin{equation}
-  \frac{\partial V(s,A)}{\partial s} =
+  \frac{\partial V_t(s,A)}{\partial s} =
   \begin{cases}
-    \E\!\left[u'(c)\dfrac{\partial Y^p(s,A)}{\partial s} \;\Big|\; s\right] + \beta\,\mathcal{C}(s,A'), & \text{if } d^* < R \text{ (interior)}, \\[8pt]
-    \E\!\left[u'(c)\!\left(\dfrac{\partial Y^p(s,A)}{\partial s} + w_g\dfrac{\partial R(w_g,s,I)}{\partial s}\right) \Big|\; s\right] + \beta\,\mathcal{C}(s,A'), & \text{if } d^* = R \text{ (rationed)},
+    \E\!\left[u'(c)\dfrac{\partial Y^p(s,A)}{\partial s} \;\Big|\; s\right] + \beta\,\mathcal{C}(s,A'), & \text{if } d^* < R_t \text{ (interior)}, \\[8pt]
+    \E\!\left[u'(c)\dfrac{\partial Y^p(s,A)}{\partial s} \;\Big|\; s\right] + \dfrac{\partial R_t}{\partial s} L_- + \beta\,\mathcal{C}(s,A'), & \text{if } d^* = R_t \text{ (rationed)},
   \end{cases} \label{eq:env_general}
 \end{equation}
-where $\mathcal{C}(s,A') = \E_{\epsilon'}\!\left[\frac{\partial V(s',A')}{\partial s'}\frac{\partial g(s,d,\epsilon')}{\partial s}\right]$ applies the chain rule directly to the structural transition $s' = g(s,d,\epsilon')$. When $\partial g/\partial s = 1$ locally (or under repeated forward substitution with $\partial g/\partial s = \rho_s$, replacing $\kappa^j$ by $(\kappa\rho_s)^j$ in the general case) and the household remains in the interior regime, iterating \eqref{eq:env_general} forward and substituting into \eqref{eq:foc_int} yields the recursive intertemporal optimality condition (Euler equation):
+where $L_- = w_g \E[u'(c)\mid s] - \phi + \beta\,\E_{\epsilon'}[V_{s'} g_d]$ captures the full marginal value of relaxing the moving kink $d^* = R_t(w_g, s, I_t)$ (including wage utility, application cost $-\phi$, and demand-induced continuation value), and $\mathcal{C}(s,A') = \E_{\epsilon'}\!\left[\frac{\partial V_{t+1}(s',A')}{\partial s'}\frac{\partial g(s,d,\epsilon')}{\partial s}\right]$ applies the chain rule directly to $s' = g(s,d,\epsilon')$. When $\partial g/\partial s = 1$ locally (or under repeated forward substitution with $\partial g/\partial s = \rho_s$, replacing $\kappa^j$ by $(\kappa\rho_s)^j$ in the general case) and the household remains in the interior regime, iterating \eqref{eq:env_general} forward and substituting into \eqref{eq:foc_int} yields the recursive intertemporal optimality condition (Euler equation):
 \begin{equation}
   \boxed{\phi = w_g \E_t\!\big[u'(c_t)\big] + \sum_{j=1}^{\infty} \beta^j \kappa \Big(\prod_{m=1}^{j-1}\rho_{s,t+m}\Big)\, \E_t\!\left[u'(c_{t+j})\, \frac{\partial Y_{t+j}^p}{\partial s_{t+j}}\right].} \label{eq:euler}
 \end{equation}
@@ -499,7 +504,7 @@ At any rationed corner, $\partial d^{r*}/\partial w_g = \partial R/\partial w_g 
 \end{proposition}
 
 \begin{proposition}[Private-Income Risk / Mean-Preserving Spread Effect]\label{prop:wp}
-Under strict prudence ($u''' > 0$), a mean-preserving spread in private income $Y^p$ (holding $\E[Y^p]$ constant) raises precautionary marginal utility $\E[u'(Y^p + w_g d)]$ and increases interior MGNREGA demand ($\partial d^{r*}/\partial \text{risk} > 0$). As one specific mechanism, when higher private wages $w_p$ coincide with lower job-finding probabilities ($\partial q/\partial w_p < 0$) such that $Y^p$ undergoes a mean-preserving spread, interior demand rises ($\partial d^{r*}/\partial w_p > 0$).
+Under \emph{ex-ante} choice (current income shock unresolved when $d$ is chosen) and strict prudence ($u''' > 0$), a mean-preserving spread in private income $Y^p$ (holding $\E[Y^p]$ constant) raises precautionary marginal utility $\E[u'(Y^p + w_g d)]$ and increases interior MGNREGA demand. As one specific mechanism, when higher private wages $w_p$ coincide with lower job-finding probabilities ($\partial q/\partial w_p < 0$) such that $Y^p$ undergoes a mean-preserving spread, ex-ante interior demand rises ($\partial d^{r*}/\partial w_p > 0$). Under \emph{ex-post} choice (income observed before $d$ is selected), Jensen's inequality does not by itself establish the same average-demand result.
 \end{proposition}
 
 \begin{proposition}[Local Shock Effect]\label{prop:s}
@@ -511,12 +516,12 @@ Under prudence ($u''' > 0$, satisfied globally by CRRA utility): (i)~under \emph
 \end{proposition}
 
 \begin{proposition}[Asset Stock vs.\ Construction-Phase Ambiguity]\label{prop:assets}
-Because realized employment $d_t^{r*} = \min\{d_t^*, R(w_g, s_t, I_t)\}$ is kinked, its comparative statics with respect to durable assets and construction investment are \emph{regime-dependent}:
+Because realized employment $d_t^{r*} = \min\{d_t^*, R_t(w_g, s_t, I_t)\}$ is kinked, its comparative statics are \emph{regime-dependent}. In the static-state ex-post rule \eqref{eq:opt_rule} ($\kappa = 0$, $b_t \equiv 0$):
 \[
   \text{Interior } (d_t^* < R_t):\; \frac{\partial d_t^{r*}}{\partial A_t} = -\frac{\theta(s_t)}{w_g} < 0, \qquad
-  \text{Rationed } (d_t^* > R_t):\; \frac{\partial d_t^{r*}}{\partial I_t} = \frac{\partial R}{\partial I_t} \ge 0.
+  \text{Rationed } (d_t^* > R_t):\; \frac{\partial d_t^{r*}}{\partial I_t} = \frac{\partial R_t}{\partial I_t} \ge 0.
 \]
-Under \eqref{eq:asset_lom}, an investment pulse $I_t$ raises next period's stock $A_{t+1}$, reducing future interior latent demand ($\partial d_{t+1}^*/\partial I_t = -\theta(s_{t+1})/w_g < 0$ when $\kappa=0$). Consequently, pooled reduced-form regressions that combine rationed construction-phase units with unconstrained post-completion units exhibit theoretically \emph{ambiguous} contemporaneous signs ($\gtrless 0$) and negative lagged-stock signs.
+Under \eqref{eq:asset_lom}, an investment pulse $I_t$ raises next period's stock $A_{t+1}$, reducing future interior latent demand ($\partial d_{t+1}^*/\partial I_t = -\theta(s_{t+1})/w_g < 0$ in the $\kappa=0$ ex-post rule). Consequently, pooled reduced-form regressions that combine rationed construction-phase units with unconstrained post-completion units exhibit theoretically \emph{ambiguous} contemporaneous signs ($\gtrless 0$) and negative lagged-stock signs.
 \end{proposition}
 
 \paragraph{Mapping Theoretical Asset Units to Empirical Measures.} In the theoretical model and Bellman simulation (Section~\ref{sec:bellman}), $A_t$ represents a rupee-valued productive capital stock generating calibrated gross annual yield $\theta A_t$. In the empirical block regressions (Section~\ref{sec:block}), administrative data record \emph{counts of completed Category~IV works} ($I_{bt}$) and MGNREGA-booked expenditure per completed work (mean \rupee{}39,650, which includes PMAY-G housing convergence). Thus regression coefficients on completed-work counts do \emph{not} directly estimate a marginal return on productive capital $\theta$; bridging the two requires scaling counts by unit cost and accounting for housing composition, operational status, and depreciation.
@@ -531,11 +536,11 @@ To obtain a closed-form analytical policy rule, specialize period utility to CRR
 \end{equation}
 and parameterize private income as $Y_t^p(z_t, A_t) = \bar{Y}^p(A_t)\,e^{z_t}$, where $z_{t+1} = \rho z_t + \epsilon_{t+1}$, $\epsilon_{t+1} \sim \mathcal{N}(0,\sigma_\epsilon^2)$, and $\bar{Y}^p(A)$ is increasing in the durable asset stock $A$.
 
-\paragraph{Steady state.} At the deterministic steady state ($\bar{z} = 0$, $A_t = \bar{A}$, $c_t = \bar{c}$), evaluating the Euler equation \eqref{eq:euler} defines the \emph{effective wage}:
+\paragraph{Steady state.} At the deterministic steady state ($\bar{z} = 0$, $A_t = \bar{A}$, $c_t = \bar{c}$, constant state persistence $\rho_{s,t}=\rho_s$), evaluating the geometric series $\sum_{j=1}^{\infty}\beta^j\kappa\rho_s^{j-1} = \beta\kappa/(1-\beta\rho_s)$ in the Euler equation \eqref{eq:euler} defines the \emph{effective wage}:
 \begin{equation}
-  \Lambda \;:=\; \bar{w} + \frac{\beta \kappa}{1 - \beta \kappa}\,\frac{\partial \bar{Y}^p(\bar{A})}{\partial s}, \label{eq:eff_wage}
+  \Lambda \;:=\; \bar{w} + \frac{\beta \kappa}{1 - \beta \rho_s}\,\frac{\partial \bar{Y}^p(\bar{A})}{\partial s}, \label{eq:eff_wage}
 \end{equation}
-provided $\beta \kappa < 1$. Solving $\Lambda (\bar{c} - \underline{c})^{-\sigma} = \phi$ gives exact steady-state consumption and MGNREGA demand:
+provided $\beta \rho_s < 1$ (in the local-linear case $\rho_s = 1$, the denominator is $1-\beta$; when $\kappa = 0$, $\Lambda = \bar{w}$). Solving $\Lambda (\bar{c} - \underline{c})^{-\sigma} = \phi$ gives exact steady-state consumption and MGNREGA demand:
 \begin{equation}
   \bar{c} = \underline{c} + \left(\frac{\Lambda}{\phi}\right)^{1/\sigma}, \qquad
   \bar{d} = \frac{1}{\bar{w}}\!\left[\underline{c} + \left(\frac{\Lambda}{\phi}\right)^{1/\sigma} - \bar{Y}^p(\bar{A})\right], \label{eq:ss_sol}
@@ -1328,7 +1333,7 @@ $\sigma_z = 0.74$ (SMM free baseline) & 28.60 & 106.8 / 0.57 & 0.12 (6.6\%) & \r
 
 \subsection{Dynamic Buffer-Stock Model with Exogenous Productive-Asset Grants}\label{sec:bellman}
 
-Whereas Section~\ref{sec:smm} estimates the tractable static-state KKT policy rule under strict hand-to-mouth consumption ($b_t \equiv 0$), a natural question is how \emph{endogenous liquid precautionary savings} and \emph{exogenously granted, depreciating durable assets} alter the employment-demand trajectory and VB-G~RAM~G welfare cost. Critically, this extension is \emph{not} an endogenous household productive-investment model: productive asset grants $I_t$ are specified externally, while liquid savings $b_{t+1} \ge 0$ and MGNREGA demand $d_t^d$ are chosen endogenously. Numerically, the steady-state value function $V(b_t, z_t, R_t)$ is solved via Value Function Iteration (VFI) with Howard policy evaluation (\texttt{solve\_dynamic\_bellman.py}) without a separate endogenous $A$-grid; the deterministic decaying asset path $A_t = (1-\delta)^{t-1} A_0$ ($\delta=0.10$) is solved by exact backward induction ending at $V_{\text{ss}}$ (full transition matrices, grid definitions, and convergence tests appear in Online Appendix~E):
+Whereas Section~\ref{sec:smm} estimates the tractable static-state KKT policy rule under strict hand-to-mouth consumption ($b_t \equiv 0$), a natural question is how \emph{endogenous liquid precautionary savings} and \emph{exogenously granted, depreciating durable assets} alter the employment-demand trajectory and VB-G~RAM~G welfare cost. Critically, this extension is \emph{not} an endogenous household productive-investment model, and it represents the $\kappa = 0$ special case of Section~\ref{sec:model}'s $g(s,d,\epsilon')$ framework (Markov transitions for $z_t$ and $R_t$ do not depend on current demand $d_t^d$): its contribution is the endogenous liquid-savings/precautionary-savings channel, not demand-induced state feedback. Productive asset grants $I_t$ are specified externally, while liquid savings $b_{t+1} \ge 0$ and MGNREGA demand $d_t^d$ are chosen endogenously. Numerically, the steady-state value function $V(b_t, z_t, R_t)$ is solved via Value Function Iteration (VFI) with Howard policy evaluation (\texttt{solve\_dynamic\_bellman.py}) without a separate endogenous $A$-grid; the deterministic decaying asset path $A_t = (1-\delta)^{t-1} A_0$ ($\delta=0.10$) is solved by exact backward induction ending at $V_{\text{ss}}$ (full transition matrices, grid definitions, and convergence tests appear in Online Appendix~E):
 \begin{multline}
   V_t(b_t, z_t, R_t; A_t) = \max_{\substack{c_t \ge \underline{c},\; b_{t+1} \ge 0,\\ d_t^d \in [0,\bar{d}],\; d_t^r = \min\{d_t^d, R_t\}}}
   \Bigl\{ u(c_t) - \phi d_t^d \\
@@ -1903,8 +1908,8 @@ At a binding rationing corner $d^{r*} = R(w_g, s, I)$, $\partial d^{r*}/\partial
 Since $u''(c) < 0$, $\partial d^*/\partial w_g < 0$ iff $u'(c) + w_g d^* u''(c) < 0$, i.e., relative risk aversion evaluated over wage income exceeds unity: $-\frac{w_g d^* u''(c)}{u'(c)} > 1$. Under shifted CRRA utility $u(c) = \frac{(c-\underline{c})^{1-\sigma}}{1-\sigma}$, $-\frac{w_g d^* u''(c)}{u'(c)} = \sigma \frac{w_g d^*}{Y^p + w_g d^* - \underline{c}}$, which exceeds $1$ whenever $\sigma > 1$ and $Y^p \le \underline{c}$ (or whenever $Y^p - \underline{c}$ is sufficiently small relative to $(\sigma - 1)w_g d^*$).
 \end{proof}
 
-\begin{proof}[Proof of Proposition~\ref{prop:wp} (Private-Wage Risk Effect)]
-Consider an increase in $w_p$ holding expected private income $\E[Y^p] = q(w_p,s) w_p l + \theta(s) A$ constant while reducing employment probability $q$ ($\partial q/\partial w_p < 0$). This constitutes a mean-preserving spread on $Y^p$. Since $u'''(c) > 0$ under CRRA utility, $u'(c)$ is strictly convex in $c$. By Jensen's inequality, a mean-preserving spread raises $\E[u'(Y^p + w_g d^*)]$ for any fixed $d^*$. Since the objective is strictly concave in $d$ at an interior optimum ($w_g^2 \E[u''(c)] < 0$), restoring the FOC \eqref{eq:foc_int} requires increasing $d^*$, so $\partial d^*/\partial w_p > 0$.
+\begin{proof}[Proof of Proposition~\ref{prop:wp} (Ex-Ante Income Risk)]
+Under \emph{ex-ante} choice (income shock unresolved when $d$ is selected), consider an increase in $w_p$ holding expected private income $\E[Y^p] = q(w_p,s) w_p l + \theta(s) A$ constant while reducing employment probability $q$ ($\partial q/\partial w_p < 0$). This constitutes a mean-preserving spread on $Y^p$. Since $u'''(c) > 0$ under CRRA utility, $u'(c)$ is strictly convex in $c$. By Jensen's inequality, a mean-preserving spread raises $\E[u'(Y^p + w_g d^*)]$ for any fixed $d^*$. Since the objective is strictly concave in $d$ at an interior optimum ($w_g^2 \E[u''(c)] < 0$), restoring the FOC \eqref{eq:foc_int} requires increasing $d^*$, so ex-ante interior demand rises. (Under \emph{ex-post} choice, demand conditions on realized $Y^p$, so this Jensen argument does not by itself establish the same average-demand result.)
 \end{proof}
 
 \begin{proof}[Proof of Proposition~\ref{prop:s} (Local Shock Effect)]

@@ -83,3 +83,13 @@
    - Expanded `outputs/block_robustness_results.json` to save **all** robustness outputs (Table 26A Oster, Table 26B interaction, Table 27 event study or skipped status, Table 28A depreciated stocks, Table 28B unbalanced/zero-demand FD).
    - Documented Table 26B moderator window (`FY 2021-22 to FY 2024-25`, overlapping `2020->2024` outcome) explicitly as a *descriptive composition diagnostic*, not a predetermined/causal moderator.
 6. **Reduced deterministic SMM test (`tests/test_repo.py`):** Added `TestSMMOptimizerReduced` (`S=500`, `max_iter=20`) exercising optimizer status, convergence flags, and finite Jacobian SEs inside CI.
+
+## Final Follow-up Review Pass (December 29, 2026)
+
+1. **Steady-state effective wage (`main.tex` `eq:eff_wage`):** Corrected geometric-series denominator from `1 - beta*kappa` to `1 - beta*rho_s` (convergence condition `beta*rho_s < 1`, reducing to `1 - beta` for local-linear `rho_s = 1` and `Lambda = w_bar` when `kappa = 0`).
+2. **Two-sided kink KKT & rationed envelope (`main.tex` `eq:kkt_corner`, `eq:env_general`):** Added explicit left/right derivatives `L_- >= 0` and `L_+ <= 0` (`L_+ = beta E[V_{s'} g_d] - phi <= 0` ruling out rational over-demand) and included full moving-kink term `(dR_t/ds) * L_-` (wage utility, `-phi`, and `beta E[V_{s'} g_d]`) in the rationed envelope derivative.
+3. **Kernel & exogenous investment path (`main.tex` Section 4):** Defined induced kernel `pi(s'|s,d) = Pr(g(s,d,eps')=s')` (reducing to `pi(s'|s)` when `g_d = 0`), replaced free `I'` with an exogenous sequence `{I_t}` and time-indexed `V_t(s,A)`.
+4. **Scope of `prop:wp`, `prop:assets`, and Section 8.5:** Labeled `prop:wp` and proof as *ex-ante* precautionary demand; scoped `prop:assets`'s `-theta/w_g` derivative to the *static-state ex-post rule (`kappa=0`)*; stated explicitly in Section 8.5 that `solve_dynamic_bellman.py` implements the `kappa=0` special case (no demand-induced state feedback).
+5. **Nelder–Mead final sort (`audit_and_simulate.py`):** Re-sorts the final simplex and recomputes `f_spread`/`x_diam` before returning `MAX_ITER_REACHED`, verified by deterministic unit test.
+6. **VFI post-Howard stopping rule (`solve_dynamic_bellman.py`):** Evaluates fresh Bellman residual `max|T(V)-V|` after Howard steps *inside* the outer loop and stops only when `final_resid < tol`; upgraded `run_table13_sensitivity()` squeeze solves to use `solve_vfi_diag()` and report both baseline and squeeze residuals.
+7. **Release validation & tests (`tests/test_repo.py`, `.github/workflows/full_validation.yml`):** Added 2 deterministic unit tests (`13/13 OK`) and a manual/release workflow for full `S=15,000` SMM estimation and Table 13 sensitivity JSON artifacts.

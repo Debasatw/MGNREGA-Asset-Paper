@@ -790,6 +790,11 @@ def _nelder_mead(fn, x0, steps, max_iter=120, tol=1e-4, x_tol=1e-2, return_diag=
                     simplex[i] = [simplex[0][j] + 0.5 * (simplex[i][j] - simplex[0][j]) for j in range(n)]
                     fvals[i] = fn(simplex[i])
     reason = "MAX_ITER_REACHED"
+    order = sorted(range(n + 1), key=lambda i: fvals[i])
+    simplex = [simplex[i] for i in order]
+    fvals = [fvals[i] for i in order]
+    f_spread = max(abs(fvals[i] - fvals[0]) for i in range(1, n + 1))
+    x_diam = max(abs(simplex[i][j] - simplex[0][j]) / scales[j] for i in range(1, n + 1) for j in range(n))
     if return_diag:
         return simplex[0], fvals[0], max_iter, False, reason, f_spread, x_diam
     return simplex[0], fvals[0], max_iter

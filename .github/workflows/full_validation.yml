@@ -1,0 +1,25 @@
+name: Full Structural Validation
+
+on:
+  workflow_dispatch:
+
+jobs:
+  full_structural_runs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run full 15,000-unit multi-start SMM estimation
+        run: python audit_and_simulate.py --smm-estimate
+      - name: Run full Table 13 beta/delta Bellman sensitivity
+        run: python solve_dynamic_bellman.py --table13-sensitivity
+      - name: Upload JSON audit artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: structural-validation-json
+          path: |
+            outputs/smm_estimation_results.json
+            outputs/bellman_table13_results.json

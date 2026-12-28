@@ -443,9 +443,9 @@ def run_sensitivity():
     B_GRID = orig
 
 
-def solve_vfi_diag(z_grid, Pz, r_caps, Pr, asset_income=0.0, d_bar=100.0, max_iter=250, tol=1e-6, htm_only=False, beta=None):
+def solve_vfi_diag(z_grid, Pz, r_caps, Pr, asset_income=0.0, d_bar=100.0, max_iter=250, tol=1e-8, htm_only=False, beta=None):
     """Same solver as solve_vfi(), returning (V, pol_b, pol_d, pol_c, b_vals, iters, final_bellman_resid, converged, floor_hits).
-    Computes the fresh Bellman operator residual max|T(V) - V| AFTER the final Howard steps."""
+    Evaluates the fresh Bellman operator residual max|T(V) - V| AFTER Howard steps inside the loop and stops ONLY when residual < tol."""
     b_disc = BETA if beta is None else beta
     nz, nr, nb = len(z_grid), len(r_caps), (1 if htm_only else len(B_GRID))
     b_vals = [0.0] if htm_only else B_GRID
@@ -454,12 +454,33 @@ def solve_vfi_diag(z_grid, Pz, r_caps, Pr, asset_income=0.0, d_bar=100.0, max_it
     pol_d = [[[0.0 for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
     pol_c = [[[C_STAR for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
     P_joint = [[[(jz, jr, Pz[iz][jz] * Pr[ir][jr]) for jz in range(nz) for jr in range(nr)] for ir in range(nr)] for iz in range(nz)]
-    iters, pre_howard_diff = 0, float("inf")
+
+    def _bellman_resid(V_cur):
+        EV_f = [[[b_disc * sum(w * V_cur[jz][jr][jb] for jz, jr, w in P_joint[iz][ir]) for jb in range(nb)] for ir in range(nr)] for iz in range(nz)]
+        mr = 0.0
+        for iz in range(nz):
+            yp = YP_BAR * math.exp(z_grid[iz]) + asset_income
+            for ir in range(nr):
+                d_max = min(d_bar, r_caps[ir])
+                ev_row = EV_f[iz][ir]
+                for ib in range(nb):
+                    coh_no_d = (1.0 + R_SAV) * b_vals[ib] + yp
+                    bv = -1e18
+                    for jb in range(nb):
+                        bn = b_vals[jb]
+                        d_unc = (C_STAR + bn - coh_no_d) / WG
+                        d_opt = 0.0 if d_unc < 0.0 else (d_max if d_unc > d_max else d_unc)
+                        val = util(coh_no_d + WG * d_opt - bn) - PHI * d_opt + ev_row[jb]
+                        if val > bv:
+                            bv = val
+                    mr = max(mr, abs(bv - V_cur[iz][ir][ib]))
+        return mr
+
+    iters, final_resid = 0, float("inf")
     for it in range(1, max_iter + 1):
         iters = it
         EV = [[[b_disc * sum(w * V[jz][jr][jb] for jz, jr, w in P_joint[iz][ir]) for jb in range(nb)] for ir in range(nr)] for iz in range(nz)]
         V_new = [[[0.0 for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
-        pre_howard_diff = 0.0
         for iz in range(nz):
             yp = YP_BAR * math.exp(z_grid[iz]) + asset_income
             for ir in range(nr):
@@ -478,32 +499,13 @@ def solve_vfi_diag(z_grid, Pz, r_caps, Pr, asset_income=0.0, d_bar=100.0, max_it
                             best_v, best_jb, best_d, best_c = val, jb, d_opt, c_opt
                     V_new[iz][ir][ib] = best_v
                     pol_b[iz][ir][ib], pol_d[iz][ir][ib], pol_c[iz][ir][ib] = best_jb, best_d, best_c
-                    pre_howard_diff = max(pre_howard_diff, abs(best_v - V[iz][ir][ib]))
         V = V_new
         for _h in range(15):
             V = [[[util(pol_c[iz][ir][ib]) - PHI * pol_d[iz][ir][ib] + b_disc * sum(w * V[jz][jr][pol_b[iz][ir][ib]] for jz, jr, w in P_joint[iz][ir])
                    for ib in range(nb)] for ir in range(nr)] for iz in range(nz)]
-        if pre_howard_diff < tol:
+        final_resid = _bellman_resid(V)
+        if final_resid < tol:
             break
-    # Fresh post-Howard Bellman operator residual max|T(V) - V| at the returned V
-    EV_f = [[[b_disc * sum(w * V[jz][jr][jb] for jz, jr, w in P_joint[iz][ir]) for jb in range(nb)] for ir in range(nr)] for iz in range(nz)]
-    final_resid = 0.0
-    for iz in range(nz):
-        yp = YP_BAR * math.exp(z_grid[iz]) + asset_income
-        for ir in range(nr):
-            d_max = min(d_bar, r_caps[ir])
-            ev_row = EV_f[iz][ir]
-            for ib in range(nb):
-                coh_no_d = (1.0 + R_SAV) * b_vals[ib] + yp
-                best_v = -1e18
-                for jb in range(nb):
-                    bn = b_vals[jb]
-                    d_unc = (C_STAR + bn - coh_no_d) / WG
-                    d_opt = 0.0 if d_unc < 0.0 else (d_max if d_unc > d_max else d_unc)
-                    val = util(coh_no_d + WG * d_opt - bn) - PHI * d_opt + ev_row[jb]
-                    if val > best_v:
-                        best_v = val
-                final_resid = max(final_resid, abs(best_v - V[iz][ir][ib]))
     floor_hits = sum(1 for iz in range(nz) for ir in range(nr) for ib in range(nb) if pol_c[iz][ir][ib] <= C_BAR + 10.0)
     return V, pol_b, pol_d, pol_c, b_vals, iters, final_resid, final_resid < tol, floor_hits
 
@@ -528,7 +530,7 @@ def run_table13_sensitivity():
         BETA, DELTA = b_val, d_val
         Vd, pbd, pdd, pcd, bvd, it, res, conv, fhit = solve_vfi_diag(zg, Pz, rc_base, Pr_base, beta=b_val)
         sd = simulate_ss(zg, Pz, rc_base, Pr_base, pbd, pdd, pcd, bvd)
-        _, pbs, pds, pcs, _ = solve_vfi(zg, Pz, rc_sq, Pr_sq, d_bar=125.0)
+        _, pbs, pds, pcs, _, it_s, res_s, conv_s, fhit_s = solve_vfi_diag(zg, Pz, rc_sq, Pr_sq, d_bar=125.0, beta=b_val)
         ss = simulate_ss(zg, Pz, rc_sq, Pr_sq, pbs, pds, pcs, bvd)
         cev = 100.0 * ((ss["u0"] / sd["u0"]) ** (-2.0) - 1.0)
         ast = [0.0] + [THETA_A0 * ((1.0 - d_val) ** (t - 1)) for t in range(1, 13)]
@@ -538,8 +540,8 @@ def run_table13_sensitivity():
         d1, _, _, _ = simulate_irf(sd["states_end"], zg, Pz, rc_base, Pr_base, pb1, pd1, pc1, seed=123)
         pv = sum(((1.0 + R_SAV) ** (-t)) * WG * (d0[t] - d1[t]) for t in range(1, 11))  # excludes t=0
         top = 100.0 * sum(1 for _, _, ib in sd["states_end"] if bvd[ib] >= bvd[-1] - 1e-6) / len(sd["states_end"])
-        print(f"  {lbl}: d={sd['d']:.2f} | b={sd['b']:,.0f} | b'=0:{sd['bind_b0']:.1f}% | CEV={cev:+.2f}% | t1={d1[1]-d0[1]:+.2f} | PV={pv:,.0f} ({100*pv/UNIT_COST:.1f}%) | it={it} res={res:.1e} hits={fhit}")
-        out.append({"label": lbl, "beta": b_val, "delta": d_val, "d": sd["d"], "b": sd["b"], "bind_b0": sd["bind_b0"], "cev": cev, "t1_dd": d1[1] - d0[1], "pv": pv, "pv_pct": 100 * pv / UNIT_COST, "iters": it, "resid": res, "converged": conv, "floor_hits": fhit, "top_end": top})
+        print(f"  {lbl}: d={sd['d']:.2f} | b={sd['b']:,.0f} | b'=0:{sd['bind_b0']:.1f}% | CEV={cev:+.2f}% | t1={d1[1]-d0[1]:+.2f} | PV={pv:,.0f} ({100*pv/UNIT_COST:.1f}%) | it={it}/{it_s} res={res:.1e}/{res_s:.1e} conv={conv and conv_s} hits={fhit+fhit_s}")
+        out.append({"label": lbl, "beta": b_val, "delta": d_val, "d": sd["d"], "b": sd["b"], "bind_b0": sd["bind_b0"], "cev": cev, "t1_dd": d1[1] - d0[1], "pv": pv, "pv_pct": 100 * pv / UNIT_COST, "iters": it, "resid": res, "converged": conv, "squeeze_iters": it_s, "squeeze_resid": res_s, "squeeze_converged": conv_s, "floor_hits": fhit + fhit_s, "top_end": top})
     BETA, DELTA = orig_b, orig_d
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "bellman_table13_results.json"), "w", encoding="utf-8") as fh:
