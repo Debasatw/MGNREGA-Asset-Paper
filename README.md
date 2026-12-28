@@ -1,6 +1,8 @@
 # Replication Package: Do Public-Works Assets Reduce Reliance on Workfare?
 
-This directory contains the LaTeX manuscript, bibliography, and pure-Python replication scripts (standard library only, zero third-party dependencies) for:
+Repository: https://github.com/Debasatw/MGNREGA-Asset-Paper
+
+This directory contains the LaTeX manuscript, compiled PDFs, bibliography, redistributable public summary datasets (`data/`), and pure-Python replication scripts (standard library only, zero third-party dependencies) for:
 
 > **Do Public-Works Assets Reduce Reliance on Workfare? Evidence from MGNREGA and a Dynamic Model with Administrative Rationing**  
 > Debasatwa Sarma Roy (December 2026)
@@ -43,6 +45,9 @@ The compiled manuscript is saved as `../MGNREGA_Structural_Model.pdf`.
 | `Online_Appendix.tex` / `.pdf` | Standalone Online Appendix containing Appendices B–F (preliminary audit, archival tables, 2014 baseline shares, Bellman numerical convergence & transition matrices, Oster/event-study/interaction/stock/sample robustness tables). |
 | `requirements.txt` | Dependency specification (zero third-party packages; Python 3.10+ stdlib only). |
 | `CHANGELOG.md` | Revision log documenting every substantive modification. |
+| `.gitignore` | Excludes build artifacts, caches, credentials, raw 1+ GB downloads, CDR snapshots, and registered MoSPI PLFS microdata. |
+| `data/` | Redistributable public aggregate inputs (`data/state_year/`, 112 KB; `data/derived/`, 18 MB). See `data/README.md` for inventory and excluded files. |
+| `MGNREGA_Structural_Model.pdf` | Compiled main manuscript PDF (53 pp., matching `main.tex`). |
 
 ## Retrieval Dates & Public vs. Non-Accessible Data
 

@@ -1,0 +1,50 @@
+# Python cache & environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# LaTeX auxiliary build files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+
+# Large / restricted / non-redistributable datasets
+# (Never commit CDR snapshots, registered MoSPI PLFS microdata, or raw 1+ GB downloads.)
+external_data/
+plfs_microdata/
+*.zip
+*Active_Beneficiaries*
+*job_card*
+*Unique_job_cards*
+*Sample_Days_worked*
+exp_dmd_gp_new.csv
+G_RAM_G_Expn__demnd_offered.xlsx
+village-housing-report.csv
+employment-generated.csv
+work-structurewise-physical-financial-mandays-progress.csv
+
+# Local credentials / private configuration
+.env
+*.pem
+*.key
+credentials.*
+secrets.*
