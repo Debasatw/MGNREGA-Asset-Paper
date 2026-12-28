@@ -42,3 +42,24 @@
 - **New pure-stdlib CLI routines:** Added `--smm-estimate` and `--smm-days-sensitivity` (`audit_and_simulate.py`), `--robustness` for Oster bounds, depreciated stocks, and unbalanced/zero-demand `FD(0,1,2)` (`replicate_block_panel.py`), and `--sensitivity` plus expanded `--check-equiv` (`solve_dynamic_bellman.py`).
 - **`exp_dmd_gp_new.csv` clarification:** Harmonized `README.md`, `data/README.md`, and `external_data/README.md` (exported via internal SQL from MGNREGA MIS tables; publicly obtainable from MIS, kept excluded from GitHub).
 - **Tests & CI:** Added pure-stdlib `unittest` suite (`tests/test_repo.py`), optional `tests/benchmark_reference.py`, and GitHub Actions workflow `.github/workflows/ci.yml`.
+
+## Post-v1.0.0 Independent Review Amendments (December 28, 2026)
+
+1. **Theory fixes (`main.tex` Section 4 & Appendix A):**
+   - **Proposition 4 (`prop:vol`):** Fixed hand-to-mouth flaw — in static `kappa=0, b=0`, future shocks do not enter today's FOC; reformulated around *contemporaneous* risk, or *future* variance when `kappa > 0` or endogenous savings (`Section 8.5`) operate.
+   - **Envelope condition (`eq:env_general`):** Derived separately for interior (`d* < R`) and rationed (`d* = R`, including `w_g * dR/ds`) regimes.
+   - **FOC & KKT (`eq:foc_int`, `eq:kkt_corner`):** Wrote explicit chain-rule continuation derivative `(dV/ds')(dg/dd)`.
+   - **Proposition 5 (`prop:assets`):** Replaced invalid additive derivative of `min{d*, R}` with regime-dependent derivatives (interior stock `-theta/w_g < 0`, rationed construction `dR/dI >= 0`, next-period stock `-theta/w_g < 0`).
+   - **Proposition 2 (`prop:wp`) & asset-unit mapping:** Stated directly as a mean-preserving spread in private income; added mapping paragraph from completed-work counts to capital value and calibrated gross yield `theta*A_t`.
+2. **Empirical & institutional wording (`main.tex`):**
+   - Described `-0.0360` explicitly as a *budget-conditional composition association* noting mediator/collider risk from post-baseline cumulative expenditure.
+   - Replaced Table 17 `"Clean, imprecise"` with `"Excl. unres., impr."` (exclusion restriction unresolved).
+   - Relabeled Table 10 `$8,060` row as `calibrated yield` and fixed stale LaTeX comments (`Tables 14, 15, 17`; `Figs. 9, 10`).
+   - Added December 24, 2026 footnote citing **Bill No. LXXX of 2026** (Rajya Sabha, *Gazette of India Extraordinary* Part II—Sec. 2; proposed amendment, *not* enacted law).
+3. **Archival status fix (`Online_Appendix.tex` Table 19):** Changed `exp_dmd_gp_new.csv` to `Local SQL (excl.)`, distinguished committed vs. external/registration/archived datasets, and added IMD/2014 XLSX to `data/manifest.json`.
+4. **Full script parity & machine-readable outputs:**
+   - `replicate_block_panel.py`: explicit `bal_6_pos=6,718`, `bal_12_all=6,409`, `bal_12_pos=6,269`, `bal_11_pos=6,330`; implemented ALL 10 Table 14 columns + pre-trend regression (`N=6,299`), `exCat4` & 12-yr LD checks, Table 26 Panel B (`Cat4 x NonH%`), Table 27 (`PWL_2020` event study when CSV present), fixed stale `TABLE 12/13/14` print labels, and saved `outputs/block_robustness_results.json`.
+   - `audit_and_simulate.py`: added convergence criterion (`tol=1e-10`) to `twoway_demean_trends()`, optional `df_abs` to `ols_cluster()`, and upgraded `--smm-estimate` to 15,000 units, two 5-parameter starts, separate 4-parameter fixed-`sigma=2.0` model, finite-difference Jacobian SEs, moment `z`-scores, convergence status, and `outputs/smm_estimation_results.json`.
+   - `solve_dynamic_bellman.py`: added `solve_vfi_diag()` (iterations, residual, convergence, floor hits), `--table13-sensitivity` (`beta in {0.85,0.90,0.92}`, `delta in {0.05,0.10,0.15}`), and `outputs/bellman_table13_results.json`.
+   - `replicate_plfs_and_housing.py`: narrowed docstring to match exact implementation.
+5. **Tests & CI:** Strengthened `tests/test_repo.py` with VFI residual (`< 1e-6`), `floor_hits == 0`, and alternating-projection convergence tests; added end-to-end smoke test job to `.github/workflows/ci.yml`.

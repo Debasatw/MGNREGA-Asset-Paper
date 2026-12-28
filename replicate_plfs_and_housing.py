@@ -1,15 +1,19 @@
 """
-Reproducible pipeline for Tier 2 upgrades in:
+Reproducible summary pipeline for external datasets in:
 "Do Public-Works Assets Reduce Reliance on Workfare? Evidence from MGNREGA
 and a Dynamic Model with Administrative Rationing".
 
 Pure Python stdlib (zero third-party dependencies).
-Reproduces:
-  1. Table 12 (PLFS 2022-23 & 2023-24 rural unit-level microdata moments;
+Implements:
+  1. Table 12 Panel A (PLFS 2022-23 & 2023-24 rural unit-level microdata moments;
      n=111,640 households, official MoSPI multipliers).
-  2. Mission Antyodaya Village Housing Report (2020) PMAY-G Permanent Waitlist
-     (PWL_2020) balance checks, housing-control checks, and 2SLS diagnostics
-     added to Section 9.3 / Table 16.
+  2. Mission Antyodaya Village Housing Report (2020) national/block totals
+     (kutcha houses, PMAY houses, and Permanent Waitlist households).
+
+Note: PWL_2020 balance checks, housing-control regressions, 2SLS/AR diagnostics,
+and the 11-year event study are NOT run by this script (see README.md; the
+11-year event study runs inside `replicate_block_panel.py --robustness` when
+`village-housing-report.csv` is placed under `external_data/`).
 
 Run from repository root (works from any working directory):
     python3 replicate_plfs_and_housing.py

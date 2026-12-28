@@ -296,7 +296,7 @@ def invert(M):
     return [row[n:] for row in A]
 
 
-def ols_cluster(y, X, clusters, weights=None):
+def ols_cluster(y, X, clusters, weights=None, df_abs=0):
     n, k = len(y), len(X[0])
     if weights is not None:
         sw = [math.sqrt(w) for w in weights]
@@ -319,7 +319,7 @@ def ols_cluster(y, X, clusters, weights=None):
             for b in range(k):
                 meat[a][b] += s[a] * s[b]
     V = matmul(matmul(Xi, meat), Xi)
-    adj = (G / (G - 1)) * ((n - 1) / max(1, n - k))
+    adj = (G / (G - 1)) * ((n - 1) / max(1, n - df_abs - k))
     se_adj = [math.sqrt(max(0.0, V[j][j]) * adj) for j in range(k)]
     tss = sum((yw[i] - sum(yw) / n) ** 2 for i in range(n))
     rss = sum(e * e for e in res)
@@ -335,13 +335,16 @@ def twoway_demean(vals, keys):
     return [vals[i] - sm[keys[i][0]] - ym[keys[i][1]] + gm for i in range(len(vals))]
 
 
-def twoway_demean_trends(vals, keys):
+def twoway_demean_trends(vals, keys, max_iter=100, tol=1e-10, return_diag=False):
     v = vals[:]
     sts = sorted({s for s, _ in keys})
     yrs = sorted({y for _, y in keys})
     ymid = sum(yrs) / len(yrs)
     tv = [y - ymid for _, y in keys]
-    for _ in range(30):
+    iters, resid = 0, float("inf")
+    for it in range(1, max_iter + 1):
+        iters = it
+        v_prev = v[:]
         ym = {y: statistics.mean([v[i] for i, (_, yi) in enumerate(keys) if yi == y]) for y in yrs}
         v = [v[i] - ym[keys[i][1]] for i in range(len(v))]
         for s in sts:
@@ -352,6 +355,11 @@ def twoway_demean_trends(vals, keys):
             sl = sum((tv[i] - mt) * (v[i] - mv) for i in ix) / den if den > 0 else 0.0
             for i in ix:
                 v[i] = (v[i] - mv) - sl * (tv[i] - mt)
+        resid = max(abs(v[i] - v_prev[i]) for i in range(len(v)))
+        if resid < tol:
+            break
+    if return_diag:
+        return v, iters, resid, resid < tol
     return v
 
 
@@ -836,16 +844,69 @@ def _build_smm_evaluator(n_sim=8000, t_burn=10, t_pan=4, seed=2026):
     return eval_m, obj
 
 
+def _smm_jacobian_se(eval_m, theta, yp, w_diag, sigma_fixed=None, wg0=232.44):
+    k = len(theta)
+    steps = [0.5, 0.02, 1.5, 0.03] + ([0.1] if sigma_fixed is None else [])
+    def mvec(th):
+        pen, m0 = eval_m(th, yp, sigma_fixed=sigma_fixed)
+        if pen > 0:
+            raise ValueError("Theta stepped outside feasible domain in Jacobian.")
+        _, mp = eval_m(th, yp, sigma_fixed=sigma_fixed, wg=wg0 + 10.0)
+        return [m0[0], m0[1], m0[2], m0[3], m0[4], (mp[0] - m0[0]) / 10.0]
+    G = [[0.0] * k for _ in range(6)]
+    for j in range(k):
+        tp = list(theta); tp[j] += steps[j]
+        tm = list(theta); tm[j] -= steps[j]
+        mp_v, mm_v = mvec(tp), mvec(tm)
+        for i in range(6):
+            G[i][j] = (mp_v[i] - mm_v[i]) / (2.0 * steps[j])
+    GtWG = [[sum(G[i][a] * w_diag[i] * G[i][b] for i in range(6)) for b in range(k)] for a in range(k)]
+    cov = invert(GtWG)
+    return [math.sqrt(max(0.0, cov[j][j])) for j in range(k)], mvec(theta)
+
+
+def _chi2_sf(x, df):
+    if x <= 0:
+        return 1.0
+    if df == 1:
+        return math.erfc(math.sqrt(x / 2.0))
+    if df == 2:
+        return math.exp(-x / 2.0)
+    return float("nan")
+
+
 def run_smm_estimate():
-    print("\n=== SMM OPTIMIZATION (Nelder-Mead, S=8,000, seed=2026) ===")
-    eval_m, obj = _build_smm_evaluator(n_sim=8000, seed=2026)
+    import json
+    print("\n=== TABLE 9 FULL SMM OPTIMIZATION (Nelder-Mead, S=15,000, seed=2026) ===")
+    m_data = [45.553, 0.06564, 0.10358, 0.06701, 0.35004, -0.0505]
+    se_data = [1.484, 0.01124, 0.02811, 0.01498, 0.12148, 0.0899]
+    w_diag = [1.0 / (s * s) for s in se_data]
+    eval_m, obj = _build_smm_evaluator(n_sim=15000, seed=2026)
     yp = 16857.0
-    for lbl, x0, steps, sf in [
-        ("5-param Start A", [28.0, 0.70, 105.0, 0.55, 2.0], [3.0, 0.15, 8.0, 0.12, 0.6], None),
-        ("4-param (sigma=2.0)", [28.0, 0.70, 105.0, 0.55], [3.0, 0.15, 8.0, 0.12], 2.0),
-    ]:
-        th, J, it = _nelder_mead(lambda t: obj(t, yp, sigma_fixed=sf), x0, steps, max_iter=120)
-        print(f"  {lbl:20s}: iters={it:3d}, J={J:.4f}, theta={[round(v, 4) for v in th]}")
+    runs = [
+        ("5-param Start A", [28.0, 0.70, 105.0, 0.55, 2.0], [3.0, 0.15, 8.0, 0.12, 0.6], None, 1),
+        ("5-param Start B", [35.0, 0.45, 95.0, 0.30, 3.5], [3.0, 0.15, 8.0, 0.12, 0.6], None, 1),
+        ("4-param (sigma=2.0)", [28.0, 0.70, 105.0, 0.55], [3.0, 0.15, 8.0, 0.12], 2.0, 2),
+    ]
+    summary = {"n_sim": 15000, "seed": 2026, "runs": []}
+    for lbl, x0, steps, sf, df in runs:
+        th, J, it = _nelder_mead(lambda t: obj(t, yp, sigma_fixed=sf), x0, steps, max_iter=150, tol=1e-4)
+        converged = it < 150
+        status = "CONVERGED" if converged else "MAX_ITER_REACHED"
+        ses, ms = _smm_jacobian_se(eval_m, th, yp, w_diag, sigma_fixed=sf)
+        pval = _chi2_sf(J, df)
+        print(f"  {lbl:20s}: {status} (iters={it}), J={J:.4f} (df={df}, p={pval:.3f})")
+        pnames = ["c*_k", "sig_z", "mu_R", "rho_R"] + (["sigma"] if sf is None else [])
+        for nm, val, se in zip(pnames, th, ses):
+            print(f"    {nm:8s} = {val:8.4f} (SE {se:.4f})")
+        zscores = [(ms[i] - m_data[i]) / se_data[i] for i in range(6)]
+        print(f"    Moments sim : {[round(v, 4) for v in ms]}")
+        print(f"    z-scores    : {[round(z, 2) for z in zscores]}")
+        summary["runs"].append({"label": lbl, "status": status, "iters": it, "J": J, "df": df, "p": pval, "theta": th, "se": ses, "sim_moments": ms, "z_scores": zscores})
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "smm_estimation_results.json"), "w", encoding="utf-8") as fh:
+        json.dump(summary, fh, indent=2)
+    print(f"  Saved {os.path.join(OUT, 'smm_estimation_results.json')}")
 
 
 def run_smm_days_sensitivity():

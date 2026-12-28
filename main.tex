@@ -105,7 +105,7 @@ Enacted in August 2005 and rolled out nationally from 2006, the Mahatma Gandhi N
 
 Budgeting under MGNREGA was formally bottom-up and demand-linked. Each District Program Coordinator prepared an annual Labor Budget forecasting person-days of demand, which state governments aggregated into a State Annual Work Plan and Budget Proposal (AWBP) submitted to the Union Ministry of Rural Development for sanctioning \citep{govindia2013guidelines}. In practice, persistent implementation frictions (including wage-payment delays, technical staffing bottlenecks, muster-roll irregularities, and fiscal caps) drove a wedge between the legal entitlement and realized employment \citep{dutta2012does,dutta2014right,kadia2022worlds,bheemarasetti2025mgnrega}. As documented in recent audits, wage-delay compensation owed by the central government alone reached approximately \rupee 339 million \citep{bheemarasetti2025mgnrega}.
 
-In December 2025, marking the Act's twentieth anniversary, the Government of India enacted the \emph{Viksit Bharat Guarantee for Rozgar and Ajivika Mission--Gramin Act} (VB-G~RAM~G), which formally replaced MGNREGA effective July~1, 2026 \citep{pib2025vbgramg}. The new legislation raised the statutory ceiling from 100 to 125 days per household, introduced a 60-day ``agricultural pause'' during peak farming seasons, and shifted the Center--State cost-sharing ratio from $90:10$ to $60:40$ for non-Himalayan states.\footnote{Northeastern and Himalayan states retain a $90:10$ funding ratio, while Union Territories without legislatures remain fully centrally funded \citep{pib2025vbgramg}.} Policy scholars have cautioned that shifting substantial fiscal liability onto resource-constrained states effectively curtails the open-ended employment guarantee \citep{midhilaj2026repealing}. Against this historic institutional transition, evaluating whether MGNREGA's \emph{asset-creation mandate} genuinely lowered households' reliance on public works is of first-order importance: if durable individual assets create self-sustaining livelihoods, workfare serves as a bridge out of distress rather than a permanent transfer.
+In December 2025, marking the Act's twentieth anniversary, the Government of India enacted the \emph{Viksit Bharat Guarantee for Rozgar and Ajivika Mission--Gramin Act} (VB-G~RAM~G), which formally replaced MGNREGA effective July~1, 2026 \citep{pib2025vbgramg}. The new legislation raised the statutory ceiling from 100 to 125 days per household, introduced a 60-day ``agricultural pause'' during peak farming seasons, and shifted the Center--State cost-sharing ratio from $90:10$ to $60:40$ for non-Himalayan states.\footnote{Northeastern and Himalayan states retain a $90:10$ funding ratio, while Union Territories without legislatures remain fully centrally funded \citep{pib2025vbgramg}. As of December 2026, a subsequent amendment bill (Bill No.~LXXX of 2026, published in \emph{The Gazette of India Extraordinary}, Part~II, Section~2) was introduced in the Rajya Sabha on December~24, 2026 proposing to amend the 2025 Act, including expanding the statutory ceiling from 125 to 200 days and renaming the statute. Because this remains an introduced bill rather than enacted law, all statutory counterfactuals below evaluate the enacted 2025 VB-G~RAM~G framework in force since July~1, 2026.} Policy scholars have cautioned that shifting substantial fiscal liability onto resource-constrained states effectively curtails the open-ended employment guarantee \citep{midhilaj2026repealing}. Against this historic institutional transition, evaluating whether MGNREGA's \emph{asset-creation mandate} genuinely lowered households' reliance on public works is of first-order importance: if durable individual assets create self-sustaining livelihoods, workfare serves as a bridge out of distress rather than a permanent transfer.
 
 \subsection{Research Question, Contribution, and Preview of Findings}
 
@@ -457,11 +457,11 @@ Because the $\min\{\cdot,\cdot\}$ operator creates a kink at $d = R(w_g, s, I)$,
   \item \textbf{Infeasible over-demand ($d > R$):} For any $d > R(w_g, s, I)$, $d^r = R$ is invariant to $d$, so marginal consumption utility is zero while marginal application cost is $-\phi < 0$. Hence a rational household \emph{never} selects $d^* > R$.
   \item \textbf{Interior unconstrained demand ($0 < d^* < R$):} Here $d^r = d$, and the first-order condition equates marginal current and continuation benefits to the marginal disutility of demanding work:
   \begin{equation}
-    w_g \E\!\big[u'(c) \mid s\big] + \beta \sum_{s' \in \mathcal{S}} \pi(s'\mid s)\, \frac{\partial V(s',A')}{\partial d} = \phi. \label{eq:foc_int}
+    w_g \E\!\big[u'(c) \mid s\big] + \beta \sum_{s' \in \mathcal{S}} \pi(s'\mid s)\, \frac{\partial V(s',A')}{\partial s'}\frac{\partial g(s,d,\epsilon')}{\partial d} = \phi. \label{eq:foc_int}
   \end{equation}
   \item \textbf{Corner at the rationing limit ($d^* = R$):} When the marginal benefit evaluated at $R$ meets or exceeds $\phi$, the KKT condition yields a binding corner solution:
   \begin{equation}
-    w_g \E\!\Big[u'\!\big(Y^p(s,A) + w_g R(w_g,s,I)\big) \;\Big|\; s\Big] + \beta \sum_{s'} \pi(s'\mid s)\,\frac{\partial V(s',A')}{\partial d} \ge \phi, \label{eq:kkt_corner}
+    w_g \E\!\Big[u'\!\big(Y^p(s,A) + w_g R(w_g,s,I)\big) \;\Big|\; s\Big] + \beta \sum_{s'} \pi(s'\mid s)\,\frac{\partial V(s',A')}{\partial s'}\frac{\partial g(s,d,\epsilon')}{\partial d} \ge \phi, \label{eq:kkt_corner}
   \end{equation}
   so observed employment equals the administrative cap, $d^{r*} = R(w_g, s, I)$.
 \end{enumerate}
@@ -474,11 +474,15 @@ Equation~\eqref{eq:opt_rule} corrects a common omission in hand-to-mouth formula
 
 \subsection{Envelope Condition and Recursive Euler Equation}
 
-Suppose current demand affects future earning prospects through a persistent state channel $\partial s'/\partial d = \kappa \ge 0$ (such as job-card eligibility, bureaucratic familiarity, or work-experience retention). Differentiating \eqref{eq:bellman} with respect to $s$ using the envelope theorem gives:
+Suppose current demand affects future earning prospects through a persistent state channel $\partial s'/\partial d = \kappa \ge 0$ (such as job-card eligibility, bureaucratic familiarity, or work-experience retention). Differentiating \eqref{eq:bellman} with respect to $s$ using the envelope theorem must distinguish the two regimes because $R(w_g, s, I)$ depends on $s$:
 \begin{equation}
-  \frac{\partial V(s,A)}{\partial s} = \E\!\left[u'(c)\frac{\partial Y^p(s,A)}{\partial s} \;\Big|\; s\right] + \beta \sum_{s' \in \mathcal{S}} \left[ \frac{\partial \pi(s'\mid s)}{\partial s} V(s',A') + \pi(s'\mid s) \frac{\partial V(s',A')}{\partial s'} \right]. \label{eq:env_general}
+  \frac{\partial V(s,A)}{\partial s} =
+  \begin{cases}
+    \E\!\left[u'(c)\dfrac{\partial Y^p(s,A)}{\partial s} \;\Big|\; s\right] + \beta\,\mathcal{C}(s,A'), & \text{if } d^* < R \text{ (interior)}, \\[8pt]
+    \E\!\left[u'(c)\!\left(\dfrac{\partial Y^p(s,A)}{\partial s} + w_g\dfrac{\partial R(w_g,s,I)}{\partial s}\right) \Big|\; s\right] + \beta\,\mathcal{C}(s,A'), & \text{if } d^* = R \text{ (rationed)},
+  \end{cases} \label{eq:env_general}
 \end{equation}
-When the transition probabilities are locally independent of $s$ ($\partial \pi/\partial s = 0$), or under the additive AR(1) shock representation $z_{t+1} = \rho z_t + \epsilon_{t+1}$ used below, iterating \eqref{eq:env_general} forward and substituting into \eqref{eq:foc_int} yields the recursive intertemporal optimality condition (Euler equation):
+where $\mathcal{C}(s,A') = \sum_{s'\in\mathcal{S}} \left[\frac{\partial \pi(s'\mid s)}{\partial s} V(s',A') + \pi(s'\mid s) \frac{\partial V(s',A')}{\partial s'}\right]$ (holding $g$ locally linear in $s$). When $\partial \pi/\partial s = 0$ and the household remains in the interior regime, iterating \eqref{eq:env_general} forward and substituting into \eqref{eq:foc_int} yields the recursive Euler equation:
 \begin{equation}
   \boxed{\phi = w_g \E_t\!\big[u'(c_t)\big] + \sum_{j=1}^{\infty} \beta^j \kappa^j\, \E_t\!\left[u'(c_{t+j})\, \frac{\partial Y_{t+j}^p}{\partial s_{t+j}}\right].} \label{eq:euler}
 \end{equation}
@@ -492,8 +496,8 @@ The equilibrium policy $d^{r*}(s, A; I) = \min\{d^*(s,A;I), R(w_g, s, I)\}$ yiel
 At any rationed corner, $\partial d^{r*}/\partial w_g = \partial R/\partial w_g < 0$. At an interior solution under CRRA utility with subsistence floor $u(c) = \frac{(c-\underline{c})^{1-\sigma}}{1-\sigma}$ ($\sigma > 0$), $\partial d^{r*}/\partial w_g < 0$ whenever the income effect outweighs the substitution effect (specifically, when $\sigma > 1$ or $Y^p$ is sufficiently small relative to $\underline{c}$).
 \end{proposition}
 
-\begin{proposition}[Private-Wage Risk Effect]\label{prop:wp}
-When higher private wages coincide with lower job-finding probabilities ($\partial q/\partial w_p < 0$) and households are strictly risk averse ($u''<0$), an increase in the dispersion of private earnings raises precautionary marginal utility $\E[u'(Y^p + w_g d)]$ and can increase interior MGNREGA demand ($\partial d^{r*}/\partial w_p > 0$).
+\begin{proposition}[Private-Income Risk / Mean-Preserving Spread Effect]\label{prop:wp}
+Under strict prudence ($u''' > 0$), a mean-preserving spread in private income $Y^p$ (holding $\E[Y^p]$ constant) raises precautionary marginal utility $\E[u'(Y^p + w_g d)]$ and increases interior MGNREGA demand ($\partial d^{r*}/\partial \text{risk} > 0$). As one specific mechanism, when higher private wages $w_p$ coincide with lower job-finding probabilities ($\partial q/\partial w_p < 0$) such that $Y^p$ undergoes a mean-preserving spread, interior demand rises ($\partial d^{r*}/\partial w_p > 0$).
 \end{proposition}
 
 \begin{proposition}[Local Shock Effect]\label{prop:s}
@@ -501,15 +505,19 @@ At an interior solution, a favorable local shock $s$ unambiguously lowers latent
 \end{proposition}
 
 \begin{proposition}[Shock Volatility Effect]\label{prop:vol}
-Under prudence ($u''' > 0$, satisfied globally by CRRA utility), a mean-preserving spread in future local shocks ($\sigma_\epsilon^2 \uparrow$) raises expected marginal utility $\E[u'(c)]$, increasing precautionary MGNREGA demand ($\partial d^{r*}/\partial \sigma_\epsilon^2 > 0$).
+Under prudence ($u''' > 0$, satisfied globally by CRRA utility), a mean-preserving spread in \emph{contemporaneous} income risk (when shocks resolve after $d_t^d$ is chosen) raises $\E_t[u'(c_t)]$ and increases interior MGNREGA demand. By contrast, in the static hand-to-mouth benchmark ($\kappa = 0$, $b_t \equiv 0$), \emph{future} shock variance does not enter today's choice; future volatility raises current demand only when either state feedback operates ($\kappa > 0$ in \eqref{eq:euler}) or households hold endogenous liquid savings (as in Section~\ref{sec:bellman}).
 \end{proposition}
 
 \begin{proposition}[Asset Stock vs.\ Construction-Phase Ambiguity]\label{prop:assets}
-Holding current shocks and rationing fixed, a higher stock of completed durable individual assets unambiguously \emph{reduces} latent MGNREGA demand ($\partial d^*/\partial A_t < 0$) through the passive-income substitution channel ($\theta(s_t) > 0$). However, during the \emph{construction phase}, new asset creation $I_t$ relaxes the administrative rationing constraint ($\partial R/\partial I_t \ge 0$) and may stimulate complementary local labor demand. Consequently, the reduced-form contemporaneous effect of $I_t$ on observed workfare demand is theoretically \emph{ambiguous}:
+Because realized employment $d_t^{r*} = \min\{d_t^*, R(w_g, s_t, I_t)\}$ is kinked, its comparative statics with respect to durable assets and construction investment are \emph{regime-dependent}:
 \[
-  \frac{\mathrm{d} d^{r*}_t}{\mathrm{d} I_t} = \underbrace{\frac{\partial R}{\partial I_t}}_{\ge 0\text{ (construction/rationing)}} + \underbrace{\beta \E_t\!\left[\frac{\partial d^*_{t+1}}{\partial A_{t+1}}\right]}_{< 0\text{ (livelihood substitution)}} \;\gtrless\; 0.
+  \text{Interior } (d_t^* < R_t):\; \frac{\partial d_t^{r*}}{\partial A_t} = -\frac{\theta(s_t)}{w_g} < 0, \qquad
+  \text{Rationed } (d_t^* > R_t):\; \frac{\partial d_t^{r*}}{\partial I_t} = \frac{\partial R}{\partial I_t} \ge 0.
 \]
+Under \eqref{eq:asset_lom}, an investment pulse $I_t$ raises next period's stock $A_{t+1}$, reducing future interior latent demand ($\partial d_{t+1}^*/\partial I_t = -\theta(s_{t+1})/w_g < 0$ when $\kappa=0$). Consequently, pooled reduced-form regressions that combine rationed construction-phase units with unconstrained post-completion units exhibit theoretically \emph{ambiguous} contemporaneous signs ($\gtrless 0$) and negative lagged-stock signs.
 \end{proposition}
+
+\paragraph{Mapping Theoretical Asset Units to Empirical Measures.} In the theoretical model and Bellman simulation (Section~\ref{sec:bellman}), $A_t$ represents a rupee-valued productive capital stock generating calibrated gross annual yield $\theta A_t$. In the empirical block regressions (Section~\ref{sec:block}), administrative data record \emph{counts of completed Category~IV works} ($I_{bt}$) and MGNREGA-booked expenditure per completed work (mean \rupee{}39,650, which includes PMAY-G housing convergence). Thus regression coefficients on completed-work counts do \emph{not} directly estimate a marginal return on productive capital $\theta$; bridging the two requires scaling counts by unit cost and accounting for housing composition, operational status, and depreciation.
 
 Proposition~\ref{prop:assets} provides the exact theoretical lens linking the two empirical patterns examined below: cross-sectional exit after assets are \emph{completed} ($\Delta A_t > 0$) reflects the negative substitution channel, whereas budget-induced asset \emph{construction} ($I_t \uparrow$) activates the positive rationing-relief and complementary-demand channel.
 
@@ -1146,7 +1154,7 @@ No rationing ($R = \bar{d} = 100$) & 47.08 & 47.08 & $+3.3$ & 0.0 & 10.7 & 36,89
 \midrule
 \multicolumn{10}{@{}l}{\textit{Panel A: Risk-Free Annual Passive Income from Durable Individual Assets ($\bar{d}=100$)}} \\
 $\theta A =$ \rupee{}5,000 / yr & 33.24 & 32.81 & $-28.0$ & 3.4 & 0.0 & 38,581 & 0.01 & $+22.50$ & $+5.21$ \\
-$\theta A =$ \rupee{}8,060 / yr (matches 45.1\% exit) & 25.17 & 25.03 & $-45.1$ & 1.3 & 0.0 & 39,834 & 0.00 & $+42.63$ & $+8.07$ \\
+$\theta A =$ \rupee{}8,060 / yr (calibrated yield) & 25.17 & 25.03 & $-45.1$ & 1.3 & 0.0 & 39,834 & 0.00 & $+42.63$ & $+8.07$ \\
 $\theta A =$ \rupee{}10,000 / yr & 20.47 & 20.41 & $-55.2$ & 0.6 & 0.0 & 40,700 & 0.00 & $+59.95$ & $+10.05$ \\
 $\theta A =$ \rupee{}15,000 / yr & 10.17 & 10.16 & $-77.7$ & 0.1 & 0.0 & 43,318 & 0.00 & $+141.14$ & $+16.37$ \\
 \midrule
@@ -1437,13 +1445,13 @@ Panel~A directly tests Proposition~\ref{prop:assets}'s construction-versus-stock
 
 Crucially, however, Columns~(4)--(5) deliver an equally sharp \emph{cautionary identification result}. Even within \texttt{District$\times$Year} cells, the future lead $\Delta\ln(1+\text{Cat4}_{t+1})$ predicts current demand growth at \textbf{$+0.0145^{***}$} ($t=+5.87$ / $+2.61$) without expenditure controls and \textbf{$+0.0079^{***}$} ($t=+3.75$ / $+2.32$) \emph{with} expenditure controls. Likewise, regressing 2015--2019 pre-period demand growth on future 2020--2024 Category~IV intensity per registered household ($N=6{,}299$ blocks, District FE) yields \textbf{$+0.0857^{***}$} ($SE_d=0.0163, t=+5.27$; $SE_s=0.0177, t=+4.83$). Thus, even at block granularity, MGNREGA allocates future individual assets disproportionately toward blocks experiencing \emph{rising} employment demand. This shows clearly why naive TWFE cannot be interpreted causally.
 
-Panel~B addresses long-run stock substitution using four- and five-year long differences (FY 2020$\to$2024 and 2020$\to$2025, $N=5{,}339$ blocks matched to Mission Antyodaya 2020 across 628 districts), explicitly conditioning on 2015--2019 pre-trend demand growth (note that controlling for baseline pre-trends does not eliminate time-varying selection), six Mission Antyodaya baseline infrastructure shares (banking, all-weather roads, 12-hour electricity, piped tap water, mandi access, and log households), District FE, and cumulative total MGNREGA expenditure per registered household. Conditional on cumulative total expenditure per registered household, cumulative Category~IV intensity is associated with \emph{lower} 4-year person demand (\textbf{$-0.0360^{**}$}, $t=-2.09$ district / $-1.08$ state, wild cluster bootstrap $p_{\text{Webb}}=0.330$), household demand (\textbf{$-0.0296^{*}$}, $t=-1.76$ / $-0.87$), person-days ($-0.0337$, $t=-1.37$), 5-year person demand (\textbf{$-0.0409^{*}$}, $t=-1.88$ / $-1.25$, $p_{\text{Webb}}=0.226$), and person demand excluding Karnataka (\textbf{$-0.0365^{**}$}, $t=-2.09$ / $-1.07$). Notably, dropping cumulative expenditure collapses the 2020$\to$2024 coefficient to $-0.0032$ ($t=-0.19$), underscoring again how total budget expansion masks asset-substitution associations. The negative point estimate is statistically distinguishable from zero under district-clustered inference, but not under the more conservative state-clustered wild-bootstrap procedure ($p_{\text{Webb}}=0.226$--$0.330$ across $G_s=29$ states, $B=9{,}999$); the results should therefore be interpreted as negative conditional associations rather than robustly established effects. Splitting the long-difference sample at Mission Antyodaya (2020) medians (Figure~\ref{fig:matshare_ma}b) shows \emph{suggestive} heterogeneity patterns (without formal interaction tests and with imprecise state-clustered SEs): point estimates are more negative in remote blocks with below-median all-weather road access ($\le 78.4\%$ of villages: $-0.0700^{**}$, $SE_d=0.0288$, $t=-2.43$; state-clustered $SE_s=0.0564$, $t=-1.24$, $p_{\text{Webb}}=0.281$, versus $-0.0156$, $t_d=-0.79$, in better-connected blocks) and in blocks with above-median 12-hour electricity ($>60.8\%$: $-0.0499^{*}$, $SE_d=0.0255$, $t=-1.95$, versus $-0.0221$, $t_d=-0.83$), whereas banking splits are nearly identical ($-0.0346$ vs.\ $-0.0363$). These descriptive subgroup patterns align loosely with theory, though conservative inference cannot reject equality across subgroups.
+Panel~B addresses long-run stock substitution using four- and five-year long differences (FY 2020$\to$2024 and 2020$\to$2025, $N=5{,}339$ blocks matched to Mission Antyodaya 2020 across 628 districts), explicitly conditioning on 2015--2019 pre-trend demand growth (note that controlling for baseline pre-trends does not eliminate time-varying selection), six Mission Antyodaya baseline infrastructure shares (banking, all-weather roads, 12-hour electricity, piped tap water, mandi access, and log households), District FE, and cumulative total MGNREGA expenditure per registered household. Conditional on cumulative total expenditure per registered household (a \emph{budget-conditional composition association}: note that post-baseline cumulative expenditure can act as a mediator or collider, analogous to the collider diagnostic in Section~\ref{sec:block_iv}, so $-0.0360$ does not identify the total unconditional effect of asset creation), cumulative Category~IV intensity is associated with \emph{lower} 4-year person demand (\textbf{$-0.0360^{**}$}, $t=-2.09$ district / $-1.08$ state, wild cluster bootstrap $p_{\text{Webb}}=0.330$), household demand (\textbf{$-0.0296^{*}$}, $t=-1.76$ / $-0.87$), person-days ($-0.0337$, $t=-1.37$), 5-year person demand (\textbf{$-0.0409^{*}$}, $t=-1.88$ / $-1.25$, $p_{\text{Webb}}=0.226$), and person demand excluding Karnataka (\textbf{$-0.0365^{**}$}, $t=-2.09$ / $-1.07$). Notably, dropping cumulative expenditure collapses the 2020$\to$2024 coefficient to $-0.0032$ ($t=-0.19$), underscoring again how total budget expansion masks asset-substitution associations. The negative point estimate is statistically distinguishable from zero under district-clustered inference, but not under the more conservative state-clustered wild-bootstrap procedure ($p_{\text{Webb}}=0.226$--$0.330$ across $G_s=29$ states, $B=9{,}999$); the results should therefore be interpreted as negative conditional associations rather than robustly established effects. Splitting the long-difference sample at Mission Antyodaya (2020) medians (Figure~\ref{fig:matshare_ma}b) shows \emph{suggestive} heterogeneity patterns (without formal interaction tests and with imprecise state-clustered SEs): point estimates are more negative in remote blocks with below-median all-weather road access ($\le 78.4\%$ of villages: $-0.0700^{**}$, $SE_d=0.0288$, $t=-2.43$; state-clustered $SE_s=0.0564$, $t=-1.24$, $p_{\text{Webb}}=0.281$, versus $-0.0156$, $t_d=-0.79$, in better-connected blocks) and in blocks with above-median 12-hour electricity ($>60.8\%$: $-0.0499^{*}$, $SE_d=0.0255$, $t=-1.95$, versus $-0.0221$, $t_d=-0.83$), whereas banking splits are nearly identical ($-0.0346$ vs.\ $-0.0363$). These descriptive subgroup patterns align loosely with theory, though conservative inference cannot reject equality across subgroups.
 
 To quantify sensitivity to unobserved selection in Column~(6), I compute \citet{oster2019unobservable} coefficient-stability bounds within districts ($N=5{,}339$; full input table in Online Appendix~F). Distinguishing the \emph{unrestricted} relationship from the \emph{fixed-budget} composition relationship is essential: adding cumulative expenditure, 2015--19 pre-trends, and Mission Antyodaya controls shifts the coefficient from $-0.0107$ (short, $R^2_w=0.0002$) to $-0.0360$ (full, $R^2_w=0.0588$), yielding $\delta^*=-0.43$ at $R_{\max}=1.3 R^2_w$ ($\beta^*(\delta=1)=-0.0436$; $-0.0614$ at $2.0 R^2_w$). Evaluated strictly inside the fixed cumulative-budget envelope (short $= -0.0431$, $R^2_w=0.0254$), adding pre-trends and Mission Antyodaya controls yields $\delta^*=+2.70$ ($+4.50$ at $1.5 R^2_w$; $+9.00$ at $2.0 R^2_w$). Oster bounds do \emph{not} resolve endogeneity: they cannot eliminate reverse causality, unobserved annual local shocks, time-varying targeting, or measurement error.
 
 \paragraph{Depreciated Asset Stocks and Unbalanced Sample Checks.} Two additional checks sharpen Table~\ref{tab:block_panel} (full tables in Online Appendix~F). First, replacing single-year lagged flows with an explicit post-2020 depreciated asset stock $A_{bt}(\delta) = \sum_{\tau \le t} (1-\delta)^{t-\tau} I_{b\tau}$ ($\delta \in \{0.05, 0.10, 0.15\}$, FY 2022--25, $N=26{,}872$, omitting pre-2020 stocks and without assuming operational productivity) yields a sharper flow-versus-stock contrast: contemporaneous flow is $+0.0114^{***}$ ($+0.0030^{**}$ with $\Delta\text{TotExp}_t$) while $\Delta\ln(1+A_{t-1})$ equals $-0.0105^{**}$ ($-0.0084^{**}$ with $\Delta\text{TotExp}_t$; invariant across $\delta \in [0.05, 0.15]$), and long-difference stock coefficients stay between $-0.0351^{**}$ and $-0.0328^{*}$. Second, relaxing the strictly positive balanced-panel filter (which excludes 148 smaller non-WB blocks; mean registered HHs $6{,}778$ vs.\ $21{,}542$) exposes real sample sensitivity in first-differences: the unbalanced positive-demand sample ($N=20{,}308$) attenuates lag-1 to $-0.0028$ (SE $0.0029$), and retaining the 89 additional zero-demand block-year pairs inside the FY 2023--25 FD(0,1,2) window (drawn from 163 zero-demand rows across FY 2020--25; see Table~28 in Online Appendix~F for exact reconciliation) via $\ln(1+D_{bt})$ ($N=20{,}397$) flips lagged coefficients positive and insignificant ($t-1$: $+0.0041$, SE $0.0057$; $t-2$: $+0.0065$, SE $0.0053$). Zero administrative demand reflects small or disrupted blocks rather than definitive household exit, reinforcing why these estimates remain conditional associations.
 
-% --- TABLE 12: NATIONAL BLOCK-LEVEL PANEL RESULTS ---
+% --- TABLE 14: NATIONAL BLOCK-LEVEL PANEL RESULTS ---
 \begin{table}[!htbp]
 \centering
 \begin{threeparttable}
@@ -1565,7 +1573,7 @@ Table~\ref{tab:unit_costs} documents actual unit costs across \rupee{}5.77 lakh 
 
 Pairing these empirical unit costs with the SMM asset-yield band from Section~\ref{sec:smm} (Table~\ref{tab:unit_costs}, Panel~B) anchors the structural model in real fiscal cost--benefit terms: reproducing the 45.1 percent post-asset exit rate implies \textbf{20.3--30.0 percent gross annual returns} on the \rupee{}39,650 mean Category~IV cost (\textbf{3.3--4.9 year simple payback}), or \textbf{25.9--38.2 percent} on the \rupee{}31,098 GP median (\textbf{2.6--3.9 year payback}). Net of a 10 percent physical depreciation rate ($\delta=0.10$), these thresholds sit around 10--28 percent, which is demanding yet plausible for functional irrigation, horticulture, or livestock assets, and far below the returns required on \rupee{}4--5.6 lakh community works if evaluated strictly by individual demand exit.
 
-% --- TABLE 13: EMPIRICAL UNIT ASSET COSTS & IMPLIED ROI ---
+% --- TABLE 15: EMPIRICAL UNIT ASSET COSTS & IMPLIED ROI ---
 \begin{table}[!htbp]
 \centering
 \begin{threeparttable}
@@ -1672,7 +1680,7 @@ To probe PMAY-G housing convergence directly at the block level, I also link the
 
 \textbf{Panel~C (90:10 vs.\ 60:40 Transition Baseline and External Designs).} Comparing the 1,122 balanced blocks in 90:10 Himalayan/Northeastern states against 5,351 blocks in 60:40 non-Himalayan states (relative to FY 2024--25) yields pre-period differences ranging from $-0.141$ (FY 2020--21) and $-0.028$ (FY 2021--22) to $+0.035$ (FY 2023--24), and an early FY 2025--26 transition difference of $+0.0331$ ($SE_s = 0.0521$, $t=+0.63$; $-5.3\%$ vs.\ $-8.6\%$). This carries the expected sign but is statistically indistinguishable from zero prior to VB-G~RAM~G's full FY 2026--27 rollout. Regarding the remaining two avenues, workspace IMD rainfall files cover only state aggregates (and even block rainfall violates asset-IV exclusion by shifting private farm labor demand directly), while IHDS-3 public-use microdata remain pending release on ICPSR as of late 2026.
 
-% --- TABLE 14: EXHAUSTIVE BLOCK-LEVEL IV, 60:40 RD & 90:10 TRANSITION TESTS ---
+% --- TABLE 17: EXHAUSTIVE BLOCK-LEVEL IV, 60:40 RD & 90:10 TRANSITION TESTS ---
 \begin{table}[!htbp]
 \centering
 \begin{threeparttable}
@@ -1692,9 +1700,9 @@ Dist-LOO LD Bartik (Cat4-tilt, Dist FE) & 6,330 & 1.79 / 0.19 & $+0.289$ (0.327)
 Anderson--Hsiao lag ($\ln\text{Cat4}_{t-3}$) & 20,154 & 42.8 / 10.0 & $+0.0004$ (0.022) & $\Delta_{18\text{--}19}$ $t_d=+3.18^{***}$ & Fails excl. \\
 2020 Cat4-exp-share (no $\Sigma$Exp ctrl) & 5,339 & 254.9 / 36.4 & $+0.062$ (0.042) & $D_{20}/\text{Reg}$ $t_d=-3.04^{***}$ & Fails excl. \\
 2020 Cat4-exp-share (+ $\Sigma$Exp ctrl) & 5,339 & 424.3 / 66.9 & $+0.108^{**}$ (0.042) & $\Sigma$Exp $t_d=-5.23^{***}$ & Collider bias \\
-PMAY-G PWL$_{2020}$ (LD 20$\to$24, +$\Sigma$Exp) & 5,339 & 39.1 / 6.65 & $-0.079$ (0.134) & PreT $+0.42$; $\Sigma$Exp $+0.05$ & Clean, imprecise \\
-PMAY-G PWL$_{2020}$ (20$\to$24, +Kutcha) & 5,339 & 26.2 / 7.53 & $-0.175$ (0.142) & AR95 $[-0.485,+0.110]$ & Clean, imprecise \\
-PMAY-G PWL$_{2020}$ (LD 20$\to$25, +$\Sigma$Exp) & 5,339 & 46.7 / 7.13 & $-0.182$ (0.145) & AR95 $[-0.480,+0.105]$ & Clean, imprecise \\
+PMAY-G PWL$_{2020}$ (LD 20$\to$24, +$\Sigma$Exp) & 5,339 & 39.1 / 6.65 & $-0.079$ (0.134) & PreT $+0.42$; $\Sigma$Exp $+0.05$ & Excl.\ unres., impr. \\
+PMAY-G PWL$_{2020}$ (20$\to$24, +Kutcha) & 5,339 & 26.2 / 7.53 & $-0.175$ (0.142) & AR95 $[-0.485,+0.110]$ & Excl.\ unres., impr. \\
+PMAY-G PWL$_{2020}$ (LD 20$\to$25, +$\Sigma$Exp) & 5,339 & 46.7 / 7.13 & $-0.182$ (0.145) & AR95 $[-0.480,+0.105]$ & Excl.\ unres., impr. \\
 \midrule
 \multicolumn{6}{@{}l}{\textit{Panel B: Statutory 60:40 Wage--Material Ratio Cap (District $\text{MatShare}_{t-1}$, FY 2021--24)}} \\
 Density step at 0.40 ($[0.35,.40)$ vs.\ $[.40,.45)$) & 2,848 & --- & $337 \to 219$ & $-35.0\%$ drop & Sorting/bunch. \\
@@ -1714,7 +1722,7 @@ FY 2025--26 (enacted Dec.\ 2025) & 6,473 & --- & $+0.0331$ (0.0521) & $t_s=+0.63
 \end{threeparttable}
 \end{table}
 
-% --- FIGURE 8: 60:40 BUNCHING HISTOGRAM & MA 2020 HETEROGENEITY ---
+% --- FIGURE 9: 60:40 BUNCHING HISTOGRAM & MA 2020 HETEROGENEITY ---
 \begin{figure}[!htbp]
 \centering
 \begin{subfigure}[t]{0.48\textwidth}
@@ -1785,7 +1793,7 @@ FY 2025--26 (enacted Dec.\ 2025) & 6,473 & --- & $+0.0331$ (0.0521) & $t_s=+0.63
 \end{minipage}
 \end{figure}
 
-% --- FIGURE 9: PWL_2020 11-YEAR EVENT STUDY ---
+% --- FIGURE 10: PWL_2020 11-YEAR EVENT STUDY ---
 \begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}
@@ -1906,15 +1914,11 @@ Under uncertainty, a first-order stochastic dominance improvement in $Y^p(s,A)$ 
 \end{proof}
 
 \begin{proof}[Proof of Proposition~\ref{prop:vol} (Shock Volatility Effect)]
-For CRRA utility \eqref{eq:crra}, $u'(c) = (c-\underline{c})^{-\sigma}$, $u''(c) = -\sigma(c-\underline{c})^{-\sigma-1} < 0$, and $u'''(c) = \sigma(\sigma+1)(c-\underline{c})^{-\sigma-2} > 0$. By strict convexity of marginal utility, a mean-preserving increase in future shock variance $\sigma_\epsilon^2$ strictly raises $\E_t[u'(c_{t+j})]$ inside \eqref{eq:euler} for all $j \ge 1$ (and contemporaneously if shocks resolve after $d_t$ is chosen). Restoring equality with $\phi$ lowers current consumption marginal utility via higher $d^*$, yielding $\partial d^{r*}/\partial \sigma_\epsilon^2 > 0$ at any unconstrained optimum.
+For CRRA utility \eqref{eq:crra}, $u'(c) = (c-\underline{c})^{-\sigma}$, $u''(c) = -\sigma(c-\underline{c})^{-\sigma-1} < 0$, and $u'''(c) = \sigma(\sigma+1)(c-\underline{c})^{-\sigma-2} > 0$. By strict convexity of $u'$, a mean-preserving spread in contemporaneous income risk (when shocks resolve after $d_t^d$ is chosen) raises $\E_t[u'(c_t)]$, requiring higher $d^*$ to restore the interior FOC. When $\kappa = 0$ and $b_t \equiv 0$, future shocks do not enter today's FOC; future variance raises current demand only via $\E_t[u'(c_{t+j})]$ inside \eqref{eq:euler} when $\kappa > 0$, or via precautionary savings when $b_{t+1} \ge 0$ is endogenous (Section~\ref{sec:bellman}).
 \end{proof}
 
 \begin{proof}[Proof of Proposition~\ref{prop:assets} (Stock vs.\ Construction Ambiguity)]
-Differentiating rule~\eqref{eq:opt_rule} with respect to completed durable asset stock $A_t$ yields:
-\[
-  \frac{\partial d_t^*}{\partial A_t} = -\frac{1}{w_g}\frac{\partial Y_t^p(s_t, A_t)}{\partial A_t} = -\frac{\theta(s_t)}{w_g} < 0.
-\]
-During the construction phase, a marginal increase in completed/active works $I_t$ relaxes the rationing cap via $\partial R/\partial I_t \ge 0$ (and enters the contemporaneous work-site availability margin), while augmenting next period's stock via $\partial A_{t+1}/\partial I_t = 1$ from \eqref{eq:asset_lom}. Combining the two opposing effects yields the ambiguous net impact stated in Proposition~\ref{prop:assets}.
+Since $d_t^{r*} = \min\{d_t^*, R(w_g, s_t, I_t)\}$ is kinked at $d_t^* = R_t$, differentiate each regime separately. In the interior regime ($d_t^* < R_t$), rule~\eqref{eq:opt_rule} gives $\partial d_t^{r*}/\partial A_t = -\theta(s_t)/w_g < 0$, and from \eqref{eq:asset_lom}, an investment pulse $I_t$ raises $A_{t+1}$ and lowers next-period interior demand ($\partial d_{t+1}^*/\partial I_t = -\theta(s_{t+1})/w_g < 0$ when $\kappa=0$). In the rationed regime ($d_t^* > R_t$), $\partial d_t^{r*}/\partial I_t = \partial R/\partial I_t \ge 0$. Pooled reduced-form estimates mixing both regimes therefore yield ambiguous contemporaneous signs ($\gtrless 0$) and negative lagged-stock signs.
 \end{proof}
 
 

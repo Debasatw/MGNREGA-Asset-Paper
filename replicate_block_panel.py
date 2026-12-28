@@ -222,13 +222,45 @@ def main():
             panel[(bc, yr)] = {k: float(r[k]) for k in ("reg_hh", "dmd_hh", "dmd_p", "off_p", "pd_c", "pd_s", "cat4_comp", "cat4_exp", "tot_comp", "tot_exp", "tot_md")}
 
     wb = {meta[b][0] for b in meta if "WEST BENGAL" in meta[b][1]}
-    bal_pos = [b for b in sorted(set.intersection(*[byr[y] for y in range(2020, 2026)]) - {b for b in meta if meta[b][0] in wb}) if all(panel[(b, y)]["dmd_p"] > 0 for y in range(2020, 2026))]
-    bal_14 = [b for b in bal_pos if all((b, y) in panel and panel[(b, y)]["dmd_p"] > 0 for y in range(2015, 2020))]
+    nonwb_all = set(meta) - {b for b in meta if meta[b][0] in wb}
+    bal_pos = [b for b in sorted(set.intersection(*[byr[y] for y in range(2020, 2026)]) & nonwb_all) if all(panel[(b, y)]["dmd_p"] > 0 for y in range(2020, 2026))]
+    bal_12_all = sorted(set.intersection(*[byr[y] for y in range(2014, 2026)]) & nonwb_all)
+    bal_12_pos = [b for b in bal_12_all if all(panel[(b, y)]["dmd_p"] > 0 for y in range(2014, 2026))]
+    bal_11_pos = [b for b in bal_pos if all((b, y) in panel and panel[(b, y)]["dmd_p"] > 0 for y in range(2015, 2020))]
 
-    print(f"=== BLOCK PANEL SUMMARY ===\n  Balanced 2020-25 (excl. WB): {len(bal_pos)} blocks | 2015-25: {len(bal_14)} blocks")
+    print("=== BLOCK PANEL SAMPLE RETENTION (EXCL. WEST BENGAL) ===")
+    print(f"  6-yr balanced FY 2020-25 (dmd_p > 0) : {len(bal_pos)} blocks")
+    print(f"  12-yr balanced FY 2014-25 (present)  : {len(bal_12_all)} blocks")
+    print(f"  12-yr balanced FY 2014-25 (dmd_p > 0): {len(bal_12_pos)} blocks")
+    print(f"  11-yr FY 2015-25 (dmd_p > 0, LD base): {len(bal_11_pos)} blocks")
 
-    # Table 12 Panel A: FD(0,1,2) & Lead-Lag (District x Year FE)
-    yv, x0, x1, x2, fg, cd, cs = [], [], [], [], [], [], []
+    # Helper for Table 14 Col (1) static TWFE (Block + District x Year FE approximation via block demeaning then dist-yr demeaning)
+    def _twoway_blk_dy(vals, blks, dys, max_it=80, tol=1e-9):
+        v = vals[:]
+        for _ in range(max_it):
+            v0 = v[:]
+            v = d1(v, blks)
+            v = d1(v, dys)
+            if max(abs(v[i] - v0[i]) for i in range(len(v))) < tol:
+                break
+        return v
+
+    print("\n=== TABLE 14 PANEL A: FULL COLUMNS (1)-(5) ===")
+    # Col (1) Static TWFE FY 2020-24 (N=33,590)
+    ys1, xs1, bs1, dys1, cds1, css1 = [], [], [], [], [], []
+    for b in bal_pos:
+        sc, _, dc = meta[b]
+        for y in range(2020, 2025):
+            ys1.append(math.log(panel[(b, y)]["dmd_p"]))
+            xs1.append(math.log(1 + panel[(b, y)]["cat4_comp"]))
+            bs1.append(b); dys1.append((dc, y)); cds1.append(dc); css1.append(sc)
+    yd1 = _twoway_blk_dy(ys1, bs1, dys1)
+    xd1 = _twoway_blk_dy(xs1, bs1, dys1)
+    b1, sd1, ss1, r21 = ols_fe(yd1, [xd1], [0] * len(yd1), cds1, css1)
+    print(f"  Col (1) Static 20-24 [N={len(yd1)}, R2w={r21:.3f}]: Cat4_t={b1[0]:+.4f} (SE_d={sd1[0]:.4f}, SE_s={ss1[0]:.4f})")
+
+    # Col (2)-(3) FD(0,1,2) FY 2023-25 (N=20,154)
+    yv, x0, x1, x2, xe, fg, cd, cs = [], [], [], [], [], [], [], []
     for b in bal_pos:
         sc, _, dc = meta[b]
         for y in range(2023, 2026):
@@ -236,13 +268,42 @@ def main():
             x0.append(math.log(1 + panel[(b, y)]["cat4_comp"]) - math.log(1 + panel[(b, y - 1)]["cat4_comp"]))
             x1.append(math.log(1 + panel[(b, y - 1)]["cat4_comp"]) - math.log(1 + panel[(b, y - 2)]["cat4_comp"]))
             x2.append(math.log(1 + panel[(b, y - 2)]["cat4_comp"]) - math.log(1 + panel[(b, y - 3)]["cat4_comp"]))
+            xe.append(math.log(1 + panel[(b, y)]["tot_exp"]) - math.log(1 + panel[(b, y - 1)]["tot_exp"]))
             fg.append((dc, y)); cd.append(dc); cs.append(sc)
-    b, sd, ss, r2 = ols_fe(yv, [x0, x1, x2], fg, cd, cs)
-    print("\n=== TABLE 12 COL (2): FD(0,1,2) [N=%d, R2w=%.4f] ===" % (len(yv), r2))
-    for nm, bj, dj, sj in zip(("Cat4_t", "Cat4_{t-1}", "Cat4_{t-2}"), b, sd, ss):
-        print(f"  {nm:12s}: {bj:+.5f} (SE_d={dj:.5f}, t={bj/dj:+.2f} | SE_s={sj:.5f}, t={bj/sj:+.2f})")
+    b2, sd2, ss2, r22 = ols_fe(yv, [x0, x1, x2], fg, cd, cs)
+    print(f"  Col (2) FD(0,1,2)    [N={len(yv)}, R2w={r22:.3f}]: t={b2[0]:+.4f} ({sd2[0]:.4f}/{ss2[0]:.4f}), t-1={b2[1]:+.4f} ({sd2[1]:.4f}/{ss2[1]:.4f}), t-2={b2[2]:+.4f} ({sd2[2]:.4f}/{ss2[2]:.4f})")
+    b3, sd3, ss3, r23 = ols_fe(yv, [x0, x1, x2, xe], fg, cd, cs)
+    print(f"  Col (3) FD+Exp       [N={len(yv)}, R2w={r23:.3f}]: t={b3[0]:+.4f} ({sd3[0]:.4f}/{ss3[0]:.4f}), t-1={b3[1]:+.4f} ({sd3[1]:.4f}/{ss3[1]:.4f}), Exp={b3[3]:+.4f}")
 
-    # Table 12 Panel B + Mission Antyodaya (2020) heterogeneity
+    # Col (4)-(5) Lead-Lag FY 2022-24 (N=20,154)
+    yl, xl_f, xl_0, xl_1, xl_e, fgl, cdl, csl = [], [], [], [], [], [], [], []
+    for b in bal_pos:
+        sc, _, dc = meta[b]
+        for y in range(2022, 2025):
+            yl.append(math.log(panel[(b, y)]["dmd_p"]) - math.log(panel[(b, y - 1)]["dmd_p"]))
+            xl_f.append(math.log(1 + panel[(b, y + 1)]["cat4_comp"]) - math.log(1 + panel[(b, y)]["cat4_comp"]))
+            xl_0.append(math.log(1 + panel[(b, y)]["cat4_comp"]) - math.log(1 + panel[(b, y - 1)]["cat4_comp"]))
+            xl_1.append(math.log(1 + panel[(b, y - 1)]["cat4_comp"]) - math.log(1 + panel[(b, y - 2)]["cat4_comp"]))
+            xl_e.append(math.log(1 + panel[(b, y)]["tot_exp"]) - math.log(1 + panel[(b, y - 1)]["tot_exp"]))
+            fgl.append((dc, y)); cdl.append(dc); csl.append(sc)
+    b4, sd4, ss4, r24 = ols_fe(yl, [xl_f, xl_0, xl_1], fgl, cdl, csl)
+    print(f"  Col (4) Lead-Lag     [N={len(yl)}, R2w={r24:.3f}]: t+1={b4[0]:+.4f} ({sd4[0]:.4f}/{ss4[0]:.4f}), t={b4[1]:+.4f}, t-1={b4[2]:+.4f}")
+    b5, sd5, ss5, r25 = ols_fe(yl, [xl_f, xl_0, xl_1, xl_e], fgl, cdl, csl)
+    print(f"  Col (5) LL+Exp       [N={len(yl)}, R2w={r25:.3f}]: t+1={b5[0]:+.4f} ({sd5[0]:.4f}/{ss5[0]:.4f}), t={b5[1]:+.4f}, Exp={b5[3]:+.4f}")
+
+    # Pre-trend regression: 2015-19 demand growth on future 2020-24 Cat4 intensity (N=6,299)
+    pt_b = [b for b in bal_11_pos if (sum(panel[(b, y)]["reg_hh"] for y in range(2020, 2024)) / 4.0) >= 50]
+    py, px, pfg, pcd, pcs = [], [], [], [], []
+    for bk in pt_b:
+        sc, _, dc = meta[bk]
+        reg = sum(panel[(bk, y)]["reg_hh"] for y in range(2020, 2024)) / 4.0
+        py.append(math.log(panel[(bk, 2019)]["dmd_p"]) - math.log(panel[(bk, 2015)]["dmd_p"]))
+        px.append(math.log(1 + 100 * sum(panel[(bk, y)]["cat4_comp"] for y in range(2020, 2024)) / reg))
+        pfg.append(dc); pcd.append(dc); pcs.append(sc)
+    bp, sdp, ssp, _ = ols_fe(py, [px], pfg, pcd, pcs)
+    print(f"  Pre-trend 15-19      [N={len(py)}]: future Cat4={bp[0]:+.4f} (SE_d={sdp[0]:.4f}, SE_s={ssp[0]:.4f})")
+
+    # Table 14 Panel B (Cols 6-10) + Mission Antyodaya (2020) heterogeneity
     ma = {}
     with open(MA_CSV, "r", encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
@@ -256,39 +317,62 @@ def main():
                     "mandi": _fnum(r.get("mandi", "")) / vs,
                     "lnhh": math.log(1 + _fnum(r.get("tot_hh", ""))),
                 }
-    ld_blks = [b for b in bal_14 if b in ma and (sum(panel[(b, y)]["reg_hh"] for y in range(2020, 2024)) / 4.0) >= 50]
+    ld_blks = [b for b in bal_11_pos if b in ma and (sum(panel[(b, y)]["reg_hh"] for y in range(2020, 2024)) / 4.0) >= 50]
+    ld_12_blks = [b for b in bal_12_pos if b in ma and (sum(panel[(b, y)]["reg_hh"] for y in range(2020, 2024)) / 4.0) >= 50]
+    print(f"  LD matched (11-yr base)={len(ld_blks)} | LD matched (strict 12-yr base)={len(ld_12_blks)}")
 
-    def run_ld(lbl, bset):
+    def run_ld(lbl, bset, dep="dmd_p", y_end=2024, exp_mode="tot"):
         yv, fg, cd, cs = [], [], [], []
         xs = [[] for _ in range(9)]
         for bk in bset:
             sc, _, dc = meta[bk]
+            if dep == "pd":
+                v0, v1 = panel[(bk, 2020)]["pd_c"] + panel[(bk, 2020)]["pd_s"], panel[(bk, y_end)]["pd_c"] + panel[(bk, y_end)]["pd_s"]
+                if v0 <= 0 or v1 <= 0:
+                    continue
+                yv.append(math.log(v1) - math.log(v0))
+            else:
+                v0, v1 = panel[(bk, 2020)][dep], panel[(bk, y_end)][dep]
+                if v0 <= 0 or v1 <= 0:
+                    continue
+                yv.append(math.log(v1) - math.log(v0))
             reg = sum(panel[(bk, y)]["reg_hh"] for y in range(2020, 2024)) / 4.0
             m = ma[bk]
-            yv.append(math.log(panel[(bk, 2024)]["dmd_p"]) - math.log(panel[(bk, 2020)]["dmd_p"]))
-            vals = [math.log(1 + 100 * sum(panel[(bk, y)]["cat4_comp"] for y in range(2020, 2024)) / reg), math.log(panel[(bk, 2019)]["dmd_p"]) - math.log(panel[(bk, 2015)]["dmd_p"]), math.log(1 + 100 * sum(panel[(bk, y)]["tot_exp"] for y in range(2020, 2024)) / reg), m["bank"], m["road"], m["elec12"], m["tap100"], m["mandi"], m["lnhh"]]
+            if exp_mode == "excat4":
+                exp_val = math.log(1 + 100 * max(0.0, sum(panel[(bk, y)]["tot_exp"] - panel[(bk, y)]["cat4_exp"] for y in range(2020, y_end))) / reg)
+            else:
+                exp_val = math.log(1 + 100 * sum(panel[(bk, y)]["tot_exp"] for y in range(2020, y_end)) / reg)
+            vals = [math.log(1 + 100 * sum(panel[(bk, y)]["cat4_comp"] for y in range(2020, y_end)) / reg), math.log(panel[(bk, 2019)]["dmd_p"]) - math.log(panel[(bk, 2015)]["dmd_p"]), exp_val, m["bank"], m["road"], m["elec12"], m["tap100"], m["mandi"], m["lnhh"]]
             for j, v in enumerate(vals):
                 xs[j].append(v)
             fg.append(dc); cd.append(dc); cs.append(sc)
-        b_h, sd_h, ss_h, _ = ols_fe(yv, xs, fg, cd, cs)
-        print(f"  {lbl:20s} N={len(yv):4d}: b={b_h[0]:+.4f} (SE_d={sd_h[0]:.4f}, t={b_h[0]/sd_h[0]:+.2f} | SE_s={ss_h[0]:.4f}, t={b_h[0]/ss_h[0]:+.2f})")
+        b_h, sd_h, ss_h, r2_h = ols_fe(yv, xs, fg, cd, cs)
+        print(f"  {lbl:22s} N={len(yv):4d}: b={b_h[0]:+.4f} (SE_d={sd_h[0]:.4f}, t={b_h[0]/sd_h[0]:+.2f} | SE_s={ss_h[0]:.4f}, t={b_h[0]/ss_h[0]:+.2f}) R2w={r2_h:.3f}")
+        return {"label": lbl, "N": len(yv), "b": b_h[0], "se_d": sd_h[0], "se_s": ss_h[0], "r2w": r2_h}
 
-    print("\n=== TABLE 12 COL (6) & MA (2020) HETEROGENEITY (LD 2020->2024) ===")
-    run_ld("All LD blocks", ld_blks)
+    print("\n=== TABLE 14 PANEL B: COLS (6)-(10) & MA (2020) HETEROGENEITY ===")
+    ld_out = []
+    ld_out.append(run_ld("Col (6) 20->24 D_p", ld_blks))
+    ld_out.append(run_ld("Col (7) 20->24 D_HH", ld_blks, dep="dmd_hh"))
+    ld_out.append(run_ld("Col (8) 20->24 PD", ld_blks, dep="pd"))
+    ld_out.append(run_ld("Col (9) 20->25 D_p", ld_blks, y_end=2025))
+    ld_out.append(run_ld("Col (10) Excl. KA", [b for b in ld_blks if "KARNATAKA" not in meta[b][1]]))
+    ld_out.append(run_ld("Check: 12-yr LD base", ld_12_blks))
+    ld_out.append(run_ld("Check: Exp excl Cat4", ld_blks, exp_mode="excat4"))
     for col in ("bank", "road", "elec12"):
         med = statistics.median(ma[bk][col] for bk in ld_blks)
         run_ld(f"Low {col} (<={med:.2f})", [bk for bk in ld_blks if ma[bk][col] <= med])
         run_ld(f"High {col} (>{med:.2f})", [bk for bk in ld_blks if ma[bk][col] > med])
 
-    # Table 13 summary
+    # Table 15 summary
     with open(CAT_CSV) as f:
         rows = list(csv.DictReader(f))
     tot_e = sum(float(r["exp_lakhs_all"]) for r in rows)
     tot_c = sum(float(r["completed_all"]) for r in rows)
     c4 = [r for r in rows if "Individual" in r["work_category"]][0]
-    print(f"\n=== TABLE 13: UNIT COSTS ===\n  All works: {int(tot_c):,} completed, Rs.{tot_e/100:,.1f} Cr | Cat IV: {int(float(c4['completed_all'])):,} completed, Rs.{float(c4['exp_lakhs_all'])/100:,.1f} Cr (Rs.{float(c4['unit_cost_rs_all']):,.0f}/work)")
+    print(f"\n=== TABLE 15: UNIT COSTS (FY 2020-26) ===\n  All works: {int(tot_c):,} completed, Rs.{tot_e/100:,.1f} Cr | Cat IV: {int(float(c4['completed_all'])):,} completed, Rs.{float(c4['exp_lakhs_all'])/100:,.1f} Cr (Rs.{float(c4['unit_cost_rs_all']):,.0f}/work)")
 
-    # Table 16 / Figure 9: 60:40 District Material-Share Density
+    # Table 17 / Figure 9: 60:40 District Material-Share Density
     wage = {}
     for fp in sorted(glob.glob(os.path.join(DATA_STATE, "avg_wage_paid *.csv"))):
         with open(fp, "r", encoding="utf-8-sig") as fh:
@@ -332,7 +416,7 @@ def main():
                 inh_st[st] += tot - h
     tot_c4, tot_ex = sum(c4_st.values()), sum(ex_st.values())
     tot_it, tot_inh = sum(it_st.values()), sum(inh_st.values())
-    print(f"\n=== TABLE 14: IDP CAT IV vs IAR (FY 21-24, excl. WB) ===")
+    print(f"\n=== TABLE 16: IDP CAT IV vs IAR (FY 21-24, excl. WB) ===")
     print(f"  IDP Cat IV: {int(tot_c4):,} works, Rs.{tot_ex:,.1f} Cr (UC Rs.{tot_ex*1e7/tot_c4:,.0f})")
     print(f"  IAR Total:  {int(tot_it):,} (Non-H {100*tot_inh/tot_it:.1f}%, IAR/IDP {100*tot_it/tot_c4:.2f}%)")
     for st, w in sorted(c4_st.items(), key=lambda kv: -kv[1])[:12]:
@@ -415,8 +499,78 @@ def run_robustness(panel, meta, bal_pos, ld_blks, ma):
         print(f"  {spec_name:26s} N={len(ys):5d}: t={bt[0]:+.4f} ({sdt[0]:.4f}) | t-1={bt[1]:+.4f} ({sdt[1]:.4f}) | t-2={bt[2]:+.4f} ({sdt[2]:.4f})")
     print(f"  Total non-WB zero-demand rows (FY 2020-25): {z_20_25} (see Table 28 notes for 90 -> 89 reconciliation).")
 
+    print("\n=== ONLINE APPENDIX TABLE 26 PANEL B: CONTINUOUS Cat4 x NonH% INTERACTION ===")
+    it_st, inh_st = collections.defaultdict(float), collections.defaultdict(float)
+    for fp in sorted(glob.glob(os.path.join(DATA_STATE, "individual_asset_report *.csv"))):
+        with open(fp, "r", encoding="utf-8-sig") as fh:
+            for r in csv.DictReader(fh):
+                st = _norm_st(r.get("States", ""))
+                if st in ("TOTAL", "", "WEST BENGAL", "DN HAVELI AND DD", "LAKSHADWEEP"):
+                    continue
+                if st == "TELENGANA":
+                    st = "TELANGANA"
+                tot = _fnum(r["Total"])
+                it_st[st] += tot
+                inh_st[st] += tot - _fnum(r["Rural Housing and Related Works(2)"])
+    nh_sh = {st: inh_st[st] / it_st[st] for st in it_st if it_st[st] > 0}
+    iy, ic4, iint, ipre, iexp, ifg, icd, ics = [], [], [], [], [], [], [], []
+    im = [[] for _ in range(6)]
+    for bk in ld_blks:
+        sc, sn, dc = meta[bk]
+        if sn == "ANDHRA PRADESH" or sn not in nh_sh or it_st[sn] < 50:
+            continue
+        reg = sum(panel[(bk, y)]["reg_hh"] for y in range(2020, 2024)) / 4.0
+        c4v = math.log(1 + 100 * sum(panel[(bk, y)]["cat4_comp"] for y in range(2020, 2024)) / reg)
+        m = ma[bk]
+        iy.append(math.log(panel[(bk, 2024)]["dmd_p"]) - math.log(panel[(bk, 2020)]["dmd_p"]))
+        ic4.append(c4v); iint.append(c4v * nh_sh[sn])
+        ipre.append(math.log(panel[(bk, 2019)]["dmd_p"]) - math.log(panel[(bk, 2015)]["dmd_p"]))
+        iexp.append(math.log(1 + 100 * sum(panel[(bk, y)]["tot_exp"] for y in range(2020, 2024)) / reg))
+        for j, k in enumerate(("bank", "road", "elec12", "tap100", "mandi", "lnhh")):
+            im[j].append(m[k])
+        ifg.append(dc); icd.append(dc); ics.append(sc)
+    bi, sdi, ssi, r2i = ols_fe(iy, [ic4, iint, ipre, iexp] + im, ifg, icd, ics)
+    print(f"  N={len(iy)}, R2w={r2i:.4f} | Cat4(0%)={bi[0]:+.4f} (SE_d={sdi[0]:.4f}, SE_s={ssi[0]:.4f}) | Cat4xNonH%={bi[1]:+.4f} (SE_d={sdi[1]:.4f}, SE_s={ssi[1]:.4f})")
+    print(f"  Implied slope: 60%={bi[0]+0.6*bi[1]:+.4f} | 100%={bi[0]+bi[1]:+.4f}")
+
     if not os.path.exists(VH_CSV):
         print(f"\n  [Skipped] Table 27 (PWL2020 event study): {VH_CSV} not found (download separately; see external_data/README.md).")
+    else:
+        print("\n=== ONLINE APPENDIX TABLE 27: 11-YEAR PWL_2020 EVENT STUDY (REF = FY 2019-20) ===")
+        pwl = collections.defaultdict(float)
+        with open(VH_CSV, encoding="utf-8-sig") as fh:
+            for r in csv.DictReader(fh):
+                bc = r["block_code"].strip()
+                if bc:
+                    pwl[bc] += _fnum(r.get("pmay_permanent_wait_list", ""))
+        for yr in range(2015, 2026):
+            if yr == 2019:
+                print("  FY 2019-20: +0.0000 (reference year)")
+                continue
+            ey, ep, efg, ecd, ecs = [], [], [], [], []
+            em = [[] for _ in range(6)]
+            for bk in ld_blks:
+                if (bk, yr) not in panel or (bk, 2019) not in panel:
+                    continue
+                d0, d1_ = panel[(bk, 2019)]["dmd_p"], panel[(bk, yr)]["dmd_p"]
+                if d0 <= 0 or d1_ <= 0:
+                    continue
+                sc, _, dc = meta[bk]
+                reg = sum(panel[(bk, y)]["reg_hh"] for y in range(2020, 2024)) / 4.0
+                ey.append(math.log(d1_) - math.log(d0))
+                ep.append(math.log(1 + 100 * pwl.get(bk, 0.0) / reg))
+                for j, k in enumerate(("bank", "road", "elec12", "tap100", "mandi", "lnhh")):
+                    em[j].append(ma[bk][k])
+                efg.append(dc); ecd.append(dc); ecs.append(sc)
+            be, sde, sse, _ = ols_fe(ey, [ep] + em, efg, ecd, ecs)
+            print(f"  FY {yr}-{str(yr+1)[-2:]}: {be[0]:+.4f} (SE_d={sde[0]:.4f}, t_d={be[0]/sde[0]:+.2f} | SE_s={sse[0]:.4f}, t_s={be[0]/sse[0]:+.2f})")
+
+    import json
+    os.makedirs(OUT, exist_ok=True)
+    rob_out = {"table26b": {"N": len(iy), "r2w": r2i, "cat4_0": bi[0], "se_d0": sdi[0], "se_s0": ssi[0], "inter": bi[1], "se_d1": sdi[1], "se_s1": ssi[1], "slope_60": bi[0] + 0.6 * bi[1], "slope_100": bi[0] + bi[1]}}
+    with open(os.path.join(OUT, "block_robustness_results.json"), "w", encoding="utf-8") as fh:
+        json.dump(rob_out, fh, indent=2)
+    print(f"  Saved {os.path.join(OUT, 'block_robustness_results.json')}")
 
 
 if __name__ == "__main__":

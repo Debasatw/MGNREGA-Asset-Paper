@@ -18,7 +18,7 @@ This directory **is the repository root**. All Python scripts are pure Python 3.
 | `audit_and_simulate.py` | State-year TWFE (Table 4), WCR bootstrap, Monte Carlo (Table 3), GP panel if `external_data/exp_dmd_gp_new.csv` exists (Tables 6–8), fixed-parameter SMM fit verification (Tables 9–10), plus `--smm-estimate` and `--smm-days-sensitivity` (Online Appendix Table 25 Panel C). |
 | `replicate_block_panel.py` | 6,718-block panel dynamics & MA (2020) heterogeneity (Table 14, Fig. 8), unit costs (Table 15), IDP vs. IAR cross-walk (Table 16), 60:40 material-share bunching (Table 17, Fig. 9), plus `--robustness` (Table 26 Panel A Oster bounds; Table 28 depreciated stocks & unbalanced/zero-demand `FD(0,1,2)`) and `--rebuild` (raw 1.5 GB CSVs). |
 | `replicate_plfs_and_housing.py` | Table 12 (PLFS 2022–23 & 2023–24 rural microdata; `n = 111,640` HHs) and Mission Antyodaya Village Housing Report (2020) summary (skips cleanly if external downloads are absent). |
-| `solve_dynamic_bellman.py` | Dynamic buffer-stock VFI model (Section 8.5, Table 13, Fig. 7); `--check-equiv` verifies `-phi * d_t^d` vs. `-phi * d_t^r` equivalence; `--sensitivity` reproduces Online Appendix Table 25 Panels A–B (CRN `n_hh=8,000`, seeds `2026`/`123`). |
+| `solve_dynamic_bellman.py` | Dynamic buffer-stock VFI model (Section 8.5, Table 13, Fig. 7); `--table13-sensitivity` reproduces `beta in {0.85,0.90,0.92}` and `delta in {0.05,0.10,0.15}` (saves `outputs/bellman_table13_results.json`); `--check-equiv` verifies `-phi * d_t^d` vs. `-phi * d_t^r`; `--sensitivity` reproduces Table 25 Panels A–B. |
 | `data/` | Committed, non-PII public aggregate inputs (`state_year/`, 112 KB; `derived/`, 18 MB) + `README.md` + SHA-256 `manifest.json`. |
 | `external_data/` | Placeholder for separately downloaded or local-only files (gitignored except `README.md`). |
 | `outputs/` | Directory for optional script-generated artifacts (gitignored except `.gitkeep`). |
@@ -66,20 +66,21 @@ Status key: **Full** = reproduces from committed repo; **Partial** = requires se
 | Table 3 / Fig. 3 | Illustrative Monte Carlo simulation | `audit_and_simulate.py` | None (pure simulation) | Full |
 | Table 4 / Table 5 | State-year TWFE + WCR & shift-share diagnostics | `audit_and_simulate.py` | `data/state_year/` | Full (Table 4); Partial (Table 5 Excel/2014 shares) |
 | Tables 6–8 / Fig. 5 | 255,517-GP rationing panel | `audit_and_simulate.py` | `external_data/exp_dmd_gp_new.csv` | Partial (internal SQL MIS export, not committed) |
-| Tables 9–10 / Fig. 6 | SMM fit & counterfactuals | `audit_and_simulate.py` (`--smm-estimate` for optimizer) | Hard-coded empirical moments | Full (default = fixed-theta fit verification; `--smm-estimate` = Nelder-Mead) |
+| Table 9 | SMM estimation (15k units, 2 starts, Jacobian SEs) | `audit_and_simulate.py --smm-estimate` | Hard-coded empirical moments | Full (saves `outputs/smm_estimation_results.json`) |
+| Table 10 / Fig. 6 | SMM counterfactuals | `audit_and_simulate.py` (fixed-theta fit check) | Hard-coded empirical moments | Full (fixed-theta verification) |
 | Table 11 | SMM fixed-parameter / material-rationing sensitivity | Separate estimation runs | Hard-coded empirical moments | Partial |
 | Table 12 | PLFS 2022–24 rural microdata validation | `replicate_plfs_and_housing.py` | `external_data/plfs_microdata/` | Partial (MoSPI registration required) |
-| Table 13 / Fig. 7 | Dynamic Bellman VFI & 10-yr IRF | `solve_dynamic_bellman.py` (`--check-equiv`) | None (pure VFI; seeds `2026`/`123`) | Full |
-| Table 14 / Fig. 8 | 6,718-block FD(0,1,2), LD & MA (2020) splits | `replicate_block_panel.py` | `data/derived/` | Full |
+| Table 13 / Fig. 7 | Dynamic Bellman VFI, `beta`/`delta` sensitivity & 10-yr IRF | `solve_dynamic_bellman.py` & `--table13-sensitivity` | None (pure VFI; seeds `2026`/`123`) | Full (saves `outputs/bellman_table13_results.json`) |
+| Table 14 / Fig. 8 | Block Panel A (Cols. 1–5), Panel B (Cols. 6–10), pre-trend & MA splits | `replicate_block_panel.py` | `data/derived/` | Full (all 10 cols + pre-trend + 12-yr check) |
 | Table 15 | Category unit costs (`₹5.77L Cr.`, FY 2020–26) | `replicate_block_panel.py` | `data/derived/unit_costs_by_category.csv` | Full |
 | Table 16 | IDP Cat. IV vs. IAR cross-walk & top-12 states | `replicate_block_panel.py` | `data/derived/`, `data/state_year/` | Full |
-| Table 17 / Fig. 9 | 60:40 material-share bunching & block IVs | `replicate_block_panel.py` (bunching) | `data/derived/`, `data/state_year/` | Full (bunching); Partial (RD / 2SLS / AR CIs) |
+| Table 17 / Fig. 9 | 60:40 material-share bunching; RD / 2SLS / AR CIs | `replicate_block_panel.py` (bunching only) | `data/derived/`, `data/state_year/` | Full (bunching); Archived (RD / 2SLS / AR CIs) |
 | Table 18 | Executive cross-tier synthesis | Manual summary table | Above results | Full |
 | Online App. Tables 19–23 | Notebook audit, archival & 2014 shares | Static audit tables | Preliminary notebooks / 2014 XLSX | Archived |
 | Online App. Table 24 | Tauchen `P_z` and rationing `P_R` matrices | `solve_dynamic_bellman.py` | None | Full |
 | Online App. Table 25 | Panels A–B (Bellman grid/rat.) & Panel C (25–80 priv. days) | `solve_dynamic_bellman.py --sensitivity`; `audit_and_simulate.py --smm-days-sensitivity` | None | Full |
-| Online App. Table 26 | Panel A: Oster bounds; Panel B: `Cat4 × NonH%` | `replicate_block_panel.py --robustness` (Panel A) | `data/derived/` | Full (Panel A); Partial (Panel B) |
-| Online App. Table 27 / Fig. 10 | 11-year `PWL_2020` reduced-form event study | Requires MA housing CSV | `external_data/mission_antyodaya_housing_2020/village-housing-report.csv` | Partial |
+| Online App. Table 26 | Panel A: Oster bounds; Panel B: `Cat4 × NonH%` | `replicate_block_panel.py --robustness` | `data/derived/`, `data/state_year/` | Full (saves `outputs/block_robustness_results.json`) |
+| Online App. Table 27 / Fig. 10 | 11-year `PWL_2020` reduced-form event study | `replicate_block_panel.py --robustness` | `external_data/mission_antyodaya_housing_2020/village-housing-report.csv` | Partial (requires MA housing CSV) |
 | Online App. Table 28 | Depreciated stocks `A_{bt}(δ)` & unbalanced `FD(0,1,2)` | `replicate_block_panel.py --robustness` | `data/derived/` | Full |
 
 ## Compiling the Manuscript from a Fresh Clone

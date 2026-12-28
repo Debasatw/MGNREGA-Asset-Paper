@@ -97,7 +97,10 @@ class TestBellmanSolver(unittest.TestCase):
     def test_vfi_convergence_and_finite_outputs(self):
         zg, Pz = sdb.tauchen(5, rho=0.60, sig_eps=0.74, m=2.0)
         rc, Pr = sdb.rat_chain(100.0, 50.0, 0.35, 0.1036)
-        V, pb, pd, pc, bv = sdb.solve_vfi(zg, Pz, rc, Pr)
+        V, pb, pd, pc, bv, iters, resid, conv, floor_hits = sdb.solve_vfi_diag(zg, Pz, rc, Pr)
+        self.assertTrue(conv, f"VFI did not converge: iters={iters}, resid={resid}")
+        self.assertLess(resid, 1e-6)
+        self.assertEqual(floor_hits, 0)
         for iz in range(5):
             for ir in range(2):
                 for ib in range(len(bv)):
@@ -105,6 +108,13 @@ class TestBellmanSolver(unittest.TestCase):
                     self.assertGreater(pc[iz][ir][ib], sdb.C_BAR + 10.0)
                     self.assertGreaterEqual(pd[iz][ir][ib], 0.0)
                     self.assertLessEqual(pd[iz][ir][ib], min(100.0, rc[ir]) + 1e-9)
+
+    def test_twoway_demean_trends_converges(self):
+        keys = [(s, y) for s in range(6) for y in range(4)]
+        vals = [float(s * 3 + y * 2 + (s * y) % 5) for s, y in keys]
+        _, iters, resid, conv = aas.twoway_demean_trends(vals, keys, return_diag=True)
+        self.assertTrue(conv, f"Alternating projection failed: iters={iters}, resid={resid}")
+        self.assertLess(resid, 1e-10)
 
     def test_latent_demand_equivalence(self):
         import io

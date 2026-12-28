@@ -237,6 +237,18 @@
       "source": "MGNREGA Central Data Repository (access terminated June 2026)",
       "coverage": "189.67M applicants, November 2025 snapshot",
       "redistribution": "restricted_not_accessible"
+    },
+    {
+      "path": "external_data/IMD_Rainfall_PDFs/",
+      "source": "India Meteorological Department (statewise monsoon PDFs)",
+      "coverage": "33 states/UTs, 2021-2024 (% departure vs 1961-2010 normal)",
+      "redistribution": "external_public_not_bundled"
+    },
+    {
+      "path": "external_data/Baseline_2014_XLSX/",
+      "source": "MGNREGA MIS FY 2014-15 baseline individual assets and demand",
+      "coverage": "34 states/UTs, FY 2014-15 (Table 1 Panel D, Table 23)",
+      "redistribution": "external_archived_not_bundled"
     }
   ]
 }

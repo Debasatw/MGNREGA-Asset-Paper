@@ -174,28 +174,28 @@ Table~\ref{tab:archival} summarizes all datasets used in this study, their geogr
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}l l l l@{}}
 \toprule
-Dataset / Component & Coverage & Alignment / Key Transform & Replicable? \\
+Dataset / Component & Coverage & Alignment / Key Transform & Status \\
 \midrule
-CDR PostgreSQL microdata & 189.67M applicants & Nov.\ 2025 SQL snapshot & No (access ended) \\
-\texttt{demand\_offer.csv} & 34 states, FY 21--25 & FY opening yr (2021--2024) & Yes (CSV) \\
-\texttt{individual\_asset\_report.csv} & 34 states, FY 21--25 & Non-housing = Total $-$ Housing & Yes (CSV) \\
-\texttt{avg\_wage\_paid.csv} & 34 states, FY 20--24 & Lagged 1 yr (20--21 $\to$ 2021) & Yes (CSV) \\
-PLFS Unemployment \& LFPR & 37 rows, FY 20--24 & Lagged 1 yr; drop Chd.\ ``\texttt{*}'' & Yes (XLSX) \\
-PLFS Market Wages (API) & 36 states, FY 20--24 & \texttt{Labour\_Wage\_Rate.parquet} & Yes (decoded) \\
-IMD Rainfall Statistics & 33 states, 2021--2024 & \% dep.\ vs.\ 1961--2010 normal & Yes (PDF) \\
-2014 Baseline Assets / Demand & 34 states, FY 14--15 & Share = state / national sum & Yes (XLSX) \\
-\texttt{exp\_dmd\_gp\_new.csv} & 255,517 GPs, 31 states & Missing WB FY 23--25 demand & Yes (CSV) \\
-\texttt{Data\_HHs.xlsx} & 33 states/UTs & Static post-asset exit snapshot & Yes (XLSX) \\
-IDP \texttt{employment-generated.csv} & 3.21M GP-yrs, FY 14--26 & 6,718 (6-yr) / 6,409 (12-yr) blks & Yes (ISB IDP) \\
-IDP \texttt{work-structurewise-...csv} & 7.48M rows, FY 20--26 & \rupee{}5.77L Cr.; Cat.\ IV unit costs & Yes (ISB IDP) \\
-Mission Antyodaya (2020) & 7,113 blocks, 95 cols & Pre-period infra.\ controls$^{\ddagger}$ & Yes (ISB IDP) \\
-MA Village Housing (2020) & 632,668 villages & Agg.\ PMAY PWL (7,106 blks)$^{\ddagger}$ & Yes (ISB IDP) \\
-PLFS Unit-Level Microdata & 111,640 rural HHs & Visit 1, FY 22--24 CSVs$^{\S}$ & Yes (MoSPI) \\
+CDR PostgreSQL microdata & 189.67M applicants & Nov.\ 2025 SQL snapshot & Archived (ended) \\
+\texttt{demand\_offer.csv} & 34 states, FY 21--25 & FY opening yr (2021--2024) & Committed (repo) \\
+\texttt{individual\_asset\_report.csv} & 34 states, FY 21--25 & Non-housing = Total $-$ Housing & Committed (repo) \\
+\texttt{avg\_wage\_paid.csv} & 34 states, FY 20--24 & Lagged 1 yr (20--21 $\to$ 2021) & Committed (repo) \\
+PLFS Unemployment \& LFPR & 37 rows, FY 20--24 & Lagged 1 yr; drop Chd.\ ``\texttt{*}'' & Committed (repo) \\
+PLFS Market Wages (API) & 36 states, FY 20--24 & \texttt{Labour\_Wage\_Rate.parquet} & Committed (repo) \\
+IMD Rainfall Statistics & 33 states, 2021--2024 & \% dep.\ vs.\ 1961--2010 normal & External (IMD PDF) \\
+2014 Baseline Assets / Demand & 34 states, FY 14--15 & Share = state / national sum & External (archived) \\
+\texttt{exp\_dmd\_gp\_new.csv} & 255,517 GPs, 31 states & Missing WB FY 23--25 demand & Local SQL (excl.) \\
+\texttt{Data\_HHs.xlsx} & 33 states/UTs & Static post-asset exit snapshot & Committed (repo) \\
+IDP \texttt{employment-generated.csv} & 3.21M GP-yrs, FY 14--26 & 6,718 (6-yr) / 6,409 (12-yr) blks & Derived in repo$^{\dagger}$ \\
+IDP \texttt{work-structurewise-...csv} & 7.48M rows, FY 20--26 & \rupee{}5.77L Cr.; Cat.\ IV unit costs & Derived in repo$^{\dagger}$ \\
+Mission Antyodaya (2020) & 7,113 blocks, 95 cols & Pre-period infra.\ controls$^{\ddagger}$ & Committed (repo) \\
+MA Village Housing (2020) & 632,668 villages & Agg.\ PMAY PWL (7,106 blks)$^{\ddagger}$ & External (login) \\
+PLFS Unit-Level Microdata & 111,640 rural HHs & Visit 1, FY 22--24 CSVs$^{\S}$ & External (MoSPI) \\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}[flushleft]
 \footnotesize
-\item \textit{Notes:} Dadra \& Nagar Haveli and Daman \& Diu and Lakshadweep are excluded from all panel estimations, leaving $G=32$ balanced states/UTs ($N=128$; $N=96$ with one-year lags). In the West Bengal audit exclusions, $G=31$ ($N=124$; $N=93$ with one-year lags). $^{\ddagger}$Source: \citet{mord2020missionantyodaya}. $^{\S}$Sources: \citet{mospi2023plfs,mospi2024plfs}.
+\item \textit{Notes:} Dadra \& Nagar Haveli and Daman \& Diu and Lakshadweep are excluded from all panel estimations, leaving $G=32$ balanced states/UTs ($N=128$; $N=96$ with one-year lags). In the West Bengal audit exclusions, $G=31$ ($N=124$; $N=93$ with one-year lags). ``Local SQL (excl.)'': \texttt{exp\_dmd\_gp\_new.csv} was exported via internal SQL from MGNREGA MIS tables; underlying aggregates are publicly obtainable from MIS, but this archived SQL export is not redistributed in the repository. $^{\dagger}$Pre-aggregated CSVs are committed under \texttt{data/derived/}; raw GP CSVs require ISB IDP login. $^{\ddagger}$Source: \citet{mord2020missionantyodaya}. $^{\S}$Sources: \citet{mospi2023plfs,mospi2024plfs} (free registration; redistribution restricted).
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
