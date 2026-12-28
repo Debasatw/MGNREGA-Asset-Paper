@@ -77,62 +77,12 @@ def rat_chain(cap_hi=100.0, cap_lo=50.0, p11=0.3500, r_bar=0.1036):
 B_GRID = [0, 500, 1000, 2000, 3500, 5500, 8000, 11000, 15000, 20000, 26000, 33000, 42000, 54000, 68000, 85000, 105000, 130000, 160000, 200000]
 
 
-def solve_vfi(z_grid, Pz, r_caps, Pr, asset_income=0.0, d_bar=100.0, max_iter=250, tol=1e-6, htm_only=False):
-    nz, nr, nb = len(z_grid), len(r_caps), (1 if htm_only else len(B_GRID))
-    b_vals = [0.0] if htm_only else B_GRID
-    V = [[[util(C_STAR) / (1.0 - BETA) for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
-    pol_b = [[[0 for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
-    pol_d = [[[0.0 for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
-    pol_c = [[[C_STAR for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
-
-    P_joint = [[[(jz, jr, Pz[iz][jz] * Pr[ir][jr]) for jz in range(nz) for jr in range(nr)] for ir in range(nr)] for iz in range(nz)]
-
-    for _it in range(max_iter):
-        EV = [[[0.0 for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
-        for iz in range(nz):
-            for ir in range(nr):
-                pj = P_joint[iz][ir]
-                for jb in range(nb):
-                    EV[iz][ir][jb] = BETA * sum(w * V[jz][jr][jb] for jz, jr, w in pj)
-
-        V_new = [[[0.0 for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
-        max_diff = 0.0
-        for iz in range(nz):
-            yp = YP_BAR * math.exp(z_grid[iz]) + asset_income
-            for ir in range(nr):
-                d_max = min(d_bar, r_caps[ir])
-                ev_row = EV[iz][ir]
-                for ib in range(nb):
-                    coh_no_d = (1.0 + R_SAV) * b_vals[ib] + yp
-                    best_v = -1e18
-                    best_jb, best_d, best_c = 0, 0.0, C_BAR + 100.0
-                    for jb in range(nb):
-                        b_next = b_vals[jb]
-                        d_unc = (C_STAR + b_next - coh_no_d) / WG
-                        d_opt = 0.0 if d_unc < 0.0 else (d_max if d_unc > d_max else d_unc)
-                        c_opt = coh_no_d + WG * d_opt - b_next
-                        val = util(c_opt) - PHI * d_opt + ev_row[jb]
-                        if val > best_v:
-                            best_v, best_jb, best_d, best_c = val, jb, d_opt, c_opt
-                    V_new[iz][ir][ib] = best_v
-                    pol_b[iz][ir][ib], pol_d[iz][ir][ib], pol_c[iz][ir][ib] = best_jb, best_d, best_c
-                    diff = abs(best_v - V[iz][ir][ib])
-                    if diff > max_diff:
-                        max_diff = diff
-        V = V_new
-        # Howard policy evaluation (15 steps) for rapid exact convergence
-        for _h in range(15):
-            V_ev = [[[0.0 for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
-            for iz in range(nz):
-                for ir in range(nr):
-                    pj = P_joint[iz][ir]
-                    for ib in range(nb):
-                        jb = pol_b[iz][ir][ib]
-                        u_flow = util(pol_c[iz][ir][ib]) - PHI * pol_d[iz][ir][ib]
-                        V_ev[iz][ir][ib] = u_flow + BETA * sum(w * V[jz][jr][jb] for jz, jr, w in pj)
-            V = V_ev
-        if max_diff < tol:
-            break
+def solve_vfi(z_grid, Pz, r_caps, Pr, asset_income=0.0, d_bar=100.0, max_iter=250, tol=1e-8, htm_only=False):
+    """Production VFI solver; delegates to solve_vfi_diag() so all callers enforce the post-Howard Bellman residual."""
+    V, pol_b, pol_d, pol_c, b_vals, *_ = solve_vfi_diag(
+        z_grid, Pz, r_caps, Pr,
+        asset_income=asset_income, d_bar=d_bar, max_iter=max_iter, tol=tol, htm_only=htm_only,
+    )
     return V, pol_b, pol_d, pol_c, b_vals
 
 
@@ -315,13 +265,14 @@ def main():
     print(f"  Annual wage savings: Rs.{WG*(sd['d']-sp['d']):,.0f}/yr vs. maintenance cost delta*39,650 = Rs.{DELTA*UNIT_COST:,.0f}/yr")
 
 
-def check_latent_equivalence():
+def check_latent_equivalence(tol=1e-8):
     """Verify equivalence between -PHI*d_t^r and maximizing over latent d_t^d in [0, d_bar] with -PHI*d_t^d.
-    Tests a finite set of candidate demands (below, at, and above cap) across both unrationed and rationed states;
-    analytical dominance (phi > 0, no continuation dependence on d_t^d) guarantees the general result."""
+    Both paths stop on the post-Howard Bellman operator residual (< tol). Tests a finite set of candidate
+    demands (below, at, and above cap) across both unrationed and rationed states; analytical dominance
+    (phi > 0, no continuation dependence on d_t^d) guarantees the general result."""
     z_grid, Pz = tauchen(5, rho=0.60, sig_eps=0.74, m=2.0)
     rc, Pr = rat_chain(cap_hi=100.0, cap_lo=50.0, p11=0.35, r_bar=0.1036)
-    V_ref, pb_ref, pd_ref, pc_ref, _ = solve_vfi(z_grid, Pz, rc, Pr)
+    V_ref, pb_ref, pd_ref, pc_ref, _ = solve_vfi(z_grid, Pz, rc, Pr, tol=tol)
     nz, nr, nb = len(z_grid), len(rc), len(B_GRID)
     V = [[[util(C_STAR) / (1.0 - BETA) for _ in range(nb)] for _ in range(nr)] for _ in range(nz)]
     pb = [[[0] * nb for _ in range(nr)] for _ in range(nz)]
@@ -329,12 +280,35 @@ def check_latent_equivalence():
     pdr = [[[0.0] * nb for _ in range(nr)] for _ in range(nz)]
     pc = [[[C_STAR] * nb for _ in range(nr)] for _ in range(nz)]
     P_joint = [[[(jz, jr, Pz[iz][jz] * Pr[ir][jr]) for jz in range(nz) for jr in range(nr)] for ir in range(nr)] for iz in range(nz)]
-    iters = 0
+
+    def _latent_bellman_resid(V_cur):
+        EV_f = [[[BETA * sum(w * V_cur[jz][jr][jb] for jz, jr, w in P_joint[iz][ir]) for jb in range(nb)] for ir in range(nr)] for iz in range(nz)]
+        mr = 0.0
+        for iz in range(nz):
+            yp = YP_BAR * math.exp(z_grid[iz])
+            for ir in range(nr):
+                cap = min(100.0, rc[ir])
+                ev = EV_f[iz][ir]
+                for ib in range(nb):
+                    coh = (1.0 + R_SAV) * B_GRID[ib] + yp
+                    bv = -1e18
+                    for jb in range(nb):
+                        bn = B_GRID[jb]
+                        du = (C_STAR + bn - coh) / WG
+                        dopt = 0.0 if du < 0.0 else (cap if du > cap else du)
+                        for dd in (max(0.0, dopt - 5.0), dopt, cap, min(100.0, cap + 10.0), 100.0):
+                            dr = min(dd, cap)
+                            val = util(coh + WG * dr - bn) - PHI * dd + ev[jb]
+                            if val > bv:
+                                bv = val
+                    mr = max(mr, abs(bv - V_cur[iz][ir][ib]))
+        return mr
+
+    iters, md = 0, float("inf")
     for it in range(1, 251):
         iters = it
         EV = [[[BETA * sum(w * V[jz][jr][jb] for jz, jr, w in P_joint[iz][ir]) for jb in range(nb)] for ir in range(nr)] for iz in range(nz)]
         Vn = [[[0.0] * nb for _ in range(nr)] for _ in range(nz)]
-        md = 0.0
         for iz in range(nz):
             yp = YP_BAR * math.exp(z_grid[iz])
             for ir in range(nr):
@@ -355,12 +329,12 @@ def check_latent_equivalence():
                             if val > bv:
                                 bv, bj, bdd, bdr, bc = val, jb, dd, dr, co
                     Vn[iz][ir][ib], pb[iz][ir][ib], pdd[iz][ir][ib], pdr[iz][ir][ib], pc[iz][ir][ib] = bv, bj, bdd, bdr, bc
-                    md = max(md, abs(bv - V[iz][ir][ib]))
         V = Vn
         for _h in range(15):
             V = [[[util(pc[iz][ir][ib]) - PHI * pdd[iz][ir][ib] + BETA * sum(w * V[jz][jr][pb[iz][ir][ib]] for jz, jr, w in P_joint[iz][ir])
                    for ib in range(nb)] for ir in range(nr)] for iz in range(nz)]
-        if md < 1e-6:
+        md = _latent_bellman_resid(V)
+        if md < tol:
             break
     dV = max(abs(V_ref[i][j][k] - V[i][j][k]) for i in range(nz) for j in range(nr) for k in range(nb))
     dd_r = max(abs(pdd[i][j][k] - pdr[i][j][k]) for i in range(nz) for j in range(nr) for k in range(nb))

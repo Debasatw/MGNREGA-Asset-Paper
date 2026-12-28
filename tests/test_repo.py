@@ -173,6 +173,20 @@ class TestSMMOptimizerReduced(unittest.TestCase):
         self.assertFalse(conv1)
         self.assertGreater(res1, 1e-12)
 
+    def test_production_solve_vfi_matches_diag(self):
+        zg, Pz = sdb.tauchen(5, rho=0.60, sig_eps=0.74, m=2.0)
+        rc, Pr = sdb.rat_chain(100.0, 50.0, 0.35, 0.1036)
+        V_prod, pb_prod, pd_prod, pc_prod, bv_prod = sdb.solve_vfi(zg, Pz, rc, Pr)
+        V_diag, pb_diag, pd_diag, pc_diag, bv_diag, _, resid, conv, floor_hits = sdb.solve_vfi_diag(zg, Pz, rc, Pr)
+        self.assertTrue(conv)
+        self.assertLess(resid, 1e-8)
+        self.assertEqual(floor_hits, 0)
+        self.assertEqual(bv_prod, bv_diag)
+        self.assertEqual(pb_prod, pb_diag)
+        self.assertEqual(V_prod, V_diag)
+        self.assertEqual(pd_prod, pd_diag)
+        self.assertEqual(pc_prod, pc_diag)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,6 +16,8 @@ jobs:
         run: python audit_and_simulate.py --smm-estimate
       - name: Run full Table 13 beta/delta Bellman sensitivity
         run: python solve_dynamic_bellman.py --table13-sensitivity
+      - name: Strictly validate JSON outputs against convergence and Table 9/13 parity
+        run: python tests/validate_structural_outputs.py
       - name: Upload JSON audit artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -23,3 +25,32 @@ jobs:
           path: |
             outputs/smm_estimation_results.json
             outputs/bellman_table13_results.json
+
+  compile_pdfs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile main.tex
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          compiler: pdflatex
+          args: -interaction=nonstopmode -halt-on-error
+          extra_system_packages: texlive-fonts-recommended texlive-latex-extra texlive-science texlive-pictures texlive-bibtex-extra
+      - name: Compile Online_Appendix.tex
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: Online_Appendix.tex
+          compiler: pdflatex
+          args: -interaction=nonstopmode -halt-on-error
+          extra_system_packages: texlive-fonts-recommended texlive-latex-extra texlive-science texlive-pictures texlive-bibtex-extra
+      - name: Verify both PDFs generated
+        run: |
+          test -s main.pdf && test -s Online_Appendix.pdf
+      - name: Upload compiled PDF artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-manuscript-pdfs
+          path: |
+            main.pdf
+            Online_Appendix.pdf

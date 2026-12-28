@@ -459,7 +459,7 @@ Because the $\min\{\cdot,\cdot\}$ operator creates a kink at $d = R_t(w_g, s, I_
 \]
 where $V_{s'} \equiv \partial V_{t+1}(s',A')/\partial s'$ and $g_d \equiv \partial g(s,d,\epsilon')/\partial d$. The piecewise-differentiable objective yields three regimes:
 \begin{enumerate}
-  \item \textbf{Infeasible over-demand ($d > R_t$):} For any $d > R_t$, realized employment $d^r = R_t$ is invariant to $d$, so marginal consumption utility is zero while marginal cost is $-\phi$ and any continuation benefit is $\beta \E_{\epsilon'}[V_{s'} g_d]$. To rule out rational over-demand above the cap, assume $L_+ \le 0$ (satisfied automatically whenever $g_d = 0$, or whenever $\beta \E_{\epsilon'}[V_{s'} g_d] \le \phi$).
+  \item \textbf{Infeasible over-demand ($d > R_t$):} For any $d > R_t$, realized employment $d^r = R_t$ is invariant to $d$, so marginal consumption utility is zero while marginal cost is $-\phi$ and any continuation benefit is $\beta \E_{\epsilon'}[V_{s'} g_d]$. To exclude over-demand \emph{globally} across $d \in (R_t, \bar{d}]$, assume $\beta \E_{\epsilon'}[V_{s'} g_d] \le \phi$ for all $d \ge R_t$ (satisfied automatically whenever $g_d = 0$, or when continuation marginal benefit is non-increasing in $d$ with $L_+(R_t) \le 0$). Without that global bound, $L_+(R_t) \le 0$ is only a \emph{local} necessary condition at the kink.
   \item \textbf{Interior unconstrained demand ($0 < d^* < R_t$):} Here $d^r = d$, and the first-order condition sets $L_- = 0$:
   \begin{equation}
     w_g \E\!\big[u'(c) \mid s\big] + \beta\,\E_{\epsilon'}\!\left[\frac{\partial V_{t+1}(s',A')}{\partial s'}\frac{\partial g(s,d,\epsilon')}{\partial d}\right] = \phi. \label{eq:foc_int}

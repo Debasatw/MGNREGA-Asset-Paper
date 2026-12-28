@@ -54,6 +54,14 @@ python3 replicate_block_panel.py --rebuild
 python3 -m unittest discover -s tests -v
 ```
 
+### Continuous Integration vs.\ Full Structural Validation
+- **Routine CI (`Replication CI`, `.github/workflows/ci.yml`):** Runs automatically on every push/PR across Python `3.11` and `3.13`. Executes the 14 pure-stdlib unit tests (including a fast reduced-`S` SMM check) and committed-data smoke tests. It does **not** run the full 15,000-unit SMM optimization or compile LaTeX PDFs.
+- **Release / Manual Validation (`Full Structural Validation`, `.github/workflows/full_validation.yml`):** Trigger manually via GitHub Actions (`workflow_dispatch`) before tagging a release. Runs:
+  1. `audit_and_simulate.py --smm-estimate` (`S = 15,000`, 3 starts) and `solve_dynamic_bellman.py --table13-sensitivity` (`tol = 1e-8`).
+  2. `tests/validate_structural_outputs.py`, which **fails the workflow** if any run fails to converge, produces non-finite/out-of-bounds parameters, hits the utility penalty floor, or drifts outside rounding tolerance of Tables 9 and 13.
+  3. Clean-checkout compilation of `main.tex` and `Online_Appendix.tex`.
+  - **Artifacts uploaded:** `structural-validation-json` (`outputs/smm_estimation_results.json`, `outputs/bellman_table13_results.json`) and `compiled-manuscript-pdfs` (`main.pdf`, `Online_Appendix.pdf`).
+
 ### Wild Cluster Restricted (WCR) Bootstrap Specification
 `audit_and_simulate.py:run_wcr_check()` runs `B = 9,999` replications with seed `2026`, null imposed on the restricted regression, Webb 6-point weights (`±√1.5, ±1, ±√0.5`), and studentized `t`-statistics using the exact absorbed-design rank (`df_abs = 2G + T - 2 = 64` for `G = 31, T = 4`, residual df `n - df_abs - k = 56`), printing both exact-rank and legacy (`n - k`) CR1 SEs side by side.
 

@@ -93,3 +93,11 @@
 5. **Nelder–Mead final sort (`audit_and_simulate.py`):** Re-sorts the final simplex and recomputes `f_spread`/`x_diam` before returning `MAX_ITER_REACHED`, verified by deterministic unit test.
 6. **VFI post-Howard stopping rule (`solve_dynamic_bellman.py`):** Evaluates fresh Bellman residual `max|T(V)-V|` after Howard steps *inside* the outer loop and stops only when `final_resid < tol`; upgraded `run_table13_sensitivity()` squeeze solves to use `solve_vfi_diag()` and report both baseline and squeeze residuals.
 7. **Release validation & tests (`tests/test_repo.py`, `.github/workflows/full_validation.yml`):** Added 2 deterministic unit tests (`13/13 OK`) and a manual/release workflow for full `S=15,000` SMM estimation and Table 13 sensitivity JSON artifacts.
+
+## Workflow, Production VFI & Global Kink Pass (December 29, 2026)
+
+1. **Consolidated production VFI (`solve_dynamic_bellman.py`):** Delegated `solve_vfi()` directly to `solve_vfi_diag()` (default `tol=1e-8`) and updated `check_latent_equivalence()` to stop on the post-Howard Bellman residual, ensuring `main()`, `run_sensitivity()`, `run_table13_sensitivity()`, and `check_latent_equivalence()` all share one stopping criterion.
+2. **Production VFI parity test (`tests/test_repo.py`):** Added `test_production_solve_vfi_matches_diag` confirming exact equality with `solve_vfi_diag()`, `resid < 1e-8`, and `floor_hits == 0` (`14/14 OK`).
+3. **Strict full-validation workflow (`tests/validate_structural_outputs.py`, `.github/workflows/full_validation.yml`):** Enforced post-run validation checks for SMM convergence, bounds, finite SEs, Bellman baseline/squeeze residuals (`< 1e-8`), zero floor hits, and Table 9/13 parity; added a `compile_pdfs` job compiling both `main.tex` and `Online_Appendix.tex` and uploading PDFs as artifacts.
+4. **Global over-demand kink condition (`main.tex` `eq:kkt_corner`):** Explicitly required `beta E[V_{s'} g_d] <= phi` for all `d >= R_t` to globally rule out over-demand, noting that `L_+(R_t) <= 0` alone is a local necessary condition.
+5. **Workflow documentation (`README.md`):** Added a section explaining how to trigger `Full Structural Validation`, its artifacts, pass/fail criteria, and how it differs from routine `Replication CI`.
