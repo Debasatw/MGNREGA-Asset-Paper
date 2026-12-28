@@ -1,0 +1,242 @@
+{
+  "repository": "https://github.com/Debasatw/MGNREGA-Asset-Paper",
+  "version": "1.0.0",
+  "committed_files": [
+    {
+      "path": "data/derived/block_panel_2014_2025.csv",
+      "bytes": 16630086,
+      "sha256": "1a1126fa97c1ed536f6aa8893e25e206b8d19ec9fda4ac8b28ab9624d4b53e4f",
+      "source": "ISB India Data Portal (Employment Generated + Work Structurewise)",
+      "coverage": "All India blocks, FY 2014-15 to FY 2025-26",
+      "retrieved": "2026-12",
+      "status": "derived",
+      "transformation_script": "replicate_block_panel.py --rebuild",
+      "redistribution": "redistributable_aggregate"
+    },
+    {
+      "path": "data/derived/ma_blocklevel_2020.csv",
+      "bytes": 2111406,
+      "sha256": "0442c94c16b632317aafee9048bba44ad5f9d33413dc2353a7fabc50fec3a169",
+      "source": "Mission Antyodaya 2020 via ISB India Data Portal",
+      "coverage": "7,113 blocks, 2020",
+      "retrieved": "2026-12",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/derived/unit_costs_by_category.csv",
+      "bytes": 1933,
+      "sha256": "596518b69c9506d419a34df35aa9906555910cff8d9d39f1cd092cbfb9b440cb",
+      "source": "ISB India Data Portal (Work Structurewise)",
+      "coverage": "All India, FY 2020-21 to FY 2025-26",
+      "retrieved": "2026-12",
+      "status": "derived",
+      "transformation_script": "replicate_block_panel.py --rebuild",
+      "redistribution": "redistributable_aggregate"
+    },
+    {
+      "path": "data/state_year/21-22_demand_offer.csv",
+      "bytes": 5902,
+      "sha256": "71ee269bf46c6fde0ad21509844719fc51fd827d80ab44367160981c3a3e5b7b",
+      "source": "MGNREGA MIS (state-year demand/offer)",
+      "coverage": "FY 2021-22",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/22-23_demand_offer.csv",
+      "bytes": 5898,
+      "sha256": "c94cfc98efb8bb15992c703d4ef6a7979a8c2b0857a0d5663f93f7fb89f0d7a0",
+      "source": "MGNREGA MIS (state-year demand/offer)",
+      "coverage": "FY 2022-23",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/23-24_demand_offer.csv",
+      "bytes": 5894,
+      "sha256": "40a997092ba853845a59339ff310fa7d6f010a9752c2fbb097c2e1d4e1281d75",
+      "source": "MGNREGA MIS (state-year demand/offer)",
+      "coverage": "FY 2023-24",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/24-25_demand_offer.csv",
+      "bytes": 6088,
+      "sha256": "e2777c8be4231132102962c81640f2ded4cfeff106c20410fc736f99f8b5779f",
+      "source": "MGNREGA MIS (state-year demand/offer)",
+      "coverage": "FY 2024-25",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/Data_HHs.xlsx",
+      "bytes": 16523,
+      "sha256": "4b8b2cfd1b04e419b950de7c3300e44d4bd07665e957687a21144b9f014198e7",
+      "source": "MGNREGA MIS / CDR state-level exit summary",
+      "coverage": "Static pre-repeal snapshot (33 states/UTs)",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "derived_summary",
+      "transformation_script": "none",
+      "redistribution": "redistributable_aggregate"
+    },
+    {
+      "path": "data/state_year/Labour_Wage_Rate.parquet",
+      "bytes": 3622,
+      "sha256": "5d9a6a14b9be49b1c0a6b99e1707f54434c0b25f46cf3b49893ea4e950e54dba",
+      "source": "PLFS API / state-year rural casual market wage",
+      "coverage": "FY 2020-21 to FY 2023-24",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/Unemployment and Labour Participation data statewise.xlsx",
+      "bytes": 24285,
+      "sha256": "089b28e16c4cf34d167d0559a771a996de579830d13788aa28415926f9cbb56b",
+      "source": "MoSPI PLFS state-year summaries",
+      "coverage": "FY 2020-21 to FY 2023-24",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/avg_wage_paid 20-21.csv",
+      "bytes": 2944,
+      "sha256": "92e4835e3f6202cea38b680d75ad7ebe3555824964397d075e5b7c642c70affa",
+      "source": "MGNREGA MIS (average daily wage paid)",
+      "coverage": "FY 2020-21",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/avg_wage_paid 21-22.csv",
+      "bytes": 2912,
+      "sha256": "a96652a415ababf4b2f2f54fa105dbe93066fec48ce9c43873d715ae5534c305",
+      "source": "MGNREGA MIS (average daily wage paid)",
+      "coverage": "FY 2021-22",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/avg_wage_paid 22-23.csv",
+      "bytes": 2927,
+      "sha256": "d8a8c7d02e063886d14f620b350d0393d1bba1a0d84753a15e883bca862e18bc",
+      "source": "MGNREGA MIS (average daily wage paid)",
+      "coverage": "FY 2022-23",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/avg_wage_paid 23-24.csv",
+      "bytes": 2905,
+      "sha256": "f7c1fe1b8a43002b13170497585c02315245ff3ea32506e95f3af1e6762aa2f7",
+      "source": "MGNREGA MIS (average daily wage paid)",
+      "coverage": "FY 2023-24",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/individual_asset_report 21-22.csv",
+      "bytes": 1424,
+      "sha256": "a86254eb9b994a583e106256769a12189de6423ae7e3dfb30ad8394b93ff92ae",
+      "source": "MGNREGA MIS (individual asset report)",
+      "coverage": "FY 2021-22",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/individual_asset_report 22-23.csv",
+      "bytes": 1390,
+      "sha256": "354a0579a84d3a705b75cc927bb2708c8fe4393e9c4c33aed82347a4b624a0a2",
+      "source": "MGNREGA MIS (individual asset report)",
+      "coverage": "FY 2022-23",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/individual_asset_report 23-24.csv",
+      "bytes": 1380,
+      "sha256": "63f198358ac06fdb9b6511ff0731d5c9545d4c2fad3c3a8d70d35c029f0864a3",
+      "source": "MGNREGA MIS (individual asset report)",
+      "coverage": "FY 2023-24",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    },
+    {
+      "path": "data/state_year/individual_asset_report 24-25.csv",
+      "bytes": 1390,
+      "sha256": "94fd319f4e59fa8c46cf7596ca0737457b32738091905281d20c2dc337447eb9",
+      "source": "MGNREGA MIS (individual asset report)",
+      "coverage": "FY 2024-25",
+      "retrieved": "2025-11 to 2026-03",
+      "status": "raw_public",
+      "transformation_script": "none",
+      "redistribution": "redistributable"
+    }
+  ],
+  "excluded_files": [
+    {
+      "path": "external_data/exp_dmd_gp_new.csv",
+      "source": "MGNREGA MIS via internal SQL export (values publicly obtainable on MIS)",
+      "coverage": "255,517 balanced GPs, 31 states, FY 2021-22 to FY 2024-25",
+      "redistribution": "not_committed_internal_sql_export"
+    },
+    {
+      "path": "external_data/mission_antyodaya_housing_2020/village-housing-report.csv",
+      "source": "Mission Antyodaya 2020 via ISB India Data Portal (https://indiadataportal.com)",
+      "coverage": "632,668 villages, 7,106 blocks, 2020",
+      "redistribution": "excluded_size_64MB_download_separately"
+    },
+    {
+      "path": "external_data/plfs_microdata/",
+      "source": "MoSPI PLFS Visit 1 (https://microdata.gov.in; DDI-IND-CSO-PLFS-2022-23 & 2023-24)",
+      "coverage": "111,640 rural households, FY 2022-23 to FY 2023-24",
+      "redistribution": "restricted_registration_required"
+    },
+    {
+      "path": "external_data/Employment_Generated_download/employment-generated.csv",
+      "source": "ISB India Data Portal (https://indiadataportal.com)",
+      "coverage": "3.21M GP-years, FY 2014-15 to FY 2025-26",
+      "redistribution": "excluded_large_raw_download"
+    },
+    {
+      "path": "external_data/Work_Structure-wise_Physical__Financial___Mandays_Progress_download/work-structurewise-physical-financial-mandays-progress.csv",
+      "source": "ISB India Data Portal (https://indiadataportal.com)",
+      "coverage": "7.48M GP-category-years, FY 2020-21 to FY 2025-26",
+      "redistribution": "excluded_large_raw_download"
+    },
+    {
+      "path": "CDR PostgreSQL microdata (not stored in repo)",
+      "source": "MGNREGA Central Data Repository (access terminated June 2026)",
+      "coverage": "189.67M applicants, November 2025 snapshot",
+      "redistribution": "restricted_not_accessible"
+    }
+  ]
+}

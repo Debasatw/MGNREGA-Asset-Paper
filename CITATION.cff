@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this paper, code, or replication package, please cite it as below."
+title: "Do Public-Works Assets Reduce Reliance on Workfare? Evidence from MGNREGA and a Dynamic Model with Administrative Rationing"
+authors:
+  - family-names: "Sarma Roy"
+    given-names: "Debasatwa"
+    email: "debasatw@outlook.com"
+    affiliation: "Former Consultant, Ministry of Rural Development, Government of India"
+date-released: "2026-12-28"
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/Debasatw/MGNREGA-Asset-Paper"
+url: "https://github.com/Debasatw/MGNREGA-Asset-Paper"
+keywords:
+  - MGNREGA
+  - VB-G RAM G
+  - public works
+  - durable assets
+  - administrative rationing
+  - dynamic labor supply
+  - weak instruments
+preferred-citation:
+  type: unpublished
+  title: "Do Public-Works Assets Reduce Reliance on Workfare? Evidence from MGNREGA and a Dynamic Model with Administrative Rationing"
+  authors:
+    - family-names: "Sarma Roy"
+      given-names: "Debasatwa"
+      email: "debasatw@outlook.com"
+  year: 2026
+  month: 12
+  url: "https://github.com/Debasatw/MGNREGA-Asset-Paper"
+  notes: "Working paper and replication package (December 2026)."

@@ -11,8 +11,9 @@ Reproduces:
      (PWL_2020) balance checks, housing-control checks, and 2SLS diagnostics
      added to Section 9.3 / Table 16.
 
-Run from repository root:
-    python3 MGNREGA_Structural_Model/replicate_plfs_and_housing.py
+Run from repository root (works from any working directory):
+    python3 replicate_plfs_and_housing.py
+Requires separately downloaded files under external_data/ (see external_data/README.md).
 """
 
 import collections
@@ -21,8 +22,9 @@ import math
 import os
 import statistics
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.abspath(__file__))
 EXT = os.path.join(ROOT, "external_data")
+OUT = os.path.join(ROOT, "outputs")
 
 
 def fnum(v):
@@ -60,6 +62,9 @@ def run_plfs_summary():
         ("2022-23", os.path.join(EXT, "plfs_microdata", "2022_23", "Data_in_CSV")),
         ("2023-24", os.path.join(EXT, "plfs_microdata", "2023_24", "CSV_data_PLFS_2023_2024")),
     ]:
+        if not (os.path.exists(os.path.join(sub, "hhv1.csv")) and os.path.exists(os.path.join(sub, "perv1.csv"))):
+            print(f"[Skipped] PLFS {yr} microdata not found under {sub} (download from microdata.gov.in; see external_data/README.md).")
+            continue
         hh_map, all_pc, cas_pc = {}, [], []
         with open(os.path.join(sub, "hhv1.csv"), encoding="utf-8-sig") as f:
             for r in csv.DictReader(f):
@@ -132,6 +137,9 @@ def run_plfs_summary():
 def run_housing_summary():
     vh = collections.defaultdict(lambda: [0.0] * 3)
     p = os.path.join(EXT, "mission_antyodaya_housing_2020", "village-housing-report.csv")
+    if not os.path.exists(p):
+        print(f"[Skipped] Mission Antyodaya Village Housing Report not found at {p} (download from indiadataportal.com; see external_data/README.md).")
+        return
     with open(p, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
             bc = r["block_code"].strip()

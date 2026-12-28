@@ -2,65 +2,102 @@
 
 Repository: https://github.com/Debasatw/MGNREGA-Asset-Paper
 
-This directory contains the LaTeX manuscript, compiled PDFs, bibliography, redistributable public summary datasets (`data/`), and pure-Python replication scripts (standard library only, zero third-party dependencies) for:
-
 > **Do Public-Works Assets Reduce Reliance on Workfare? Evidence from MGNREGA and a Dynamic Model with Administrative Rationing**  
-> Debasatwa Sarma Roy (December 2026)
+> Debasatwa Sarma Roy — Former Consultant, Ministry of Rural Development, Government of India (`debasatw@outlook.com`)  
+> Working Paper & Replication Archive (December 2026, v1.0.0)
 
-## Contents
+This directory **is the repository root**. All Python scripts are pure Python 3.10+ standard library (zero third-party dependencies; see `requirements.txt`) and resolve paths relative to the script's own directory so they work from any working directory.
 
-| File | Description |
+## Directory Layout
+
+| Path | Description |
 |---|---|
-| `main.tex` | Full LaTeX source (compiles cleanly with `pdflatex` + `bibtex` and `ecta.bst`). |
-| `References.bib` | Verified BibTeX bibliography (51 entries, *Econometrica* style). |
-| `audit_and_simulate.py` | Reproduces Sections 4, 6, 7, and 8: includes a pure-Python Snappy/dictionary Parquet decoder for `Labour_Wage_Rate.parquet`, clean TWFE + state-trends regressions (Table 4), wild cluster restricted bootstrap (`B = 9,999`, Webb 6-point weights), illustrative Monte Carlo simulation (Table 3), 255,517-GP panel analysis (Tables 6–8), and SMM estimation/counterfactuals (Tables 9–10). |
-| `replicate_block_panel.py` | Reproduces Section 9 (Tables 14–17 and Figures 8–10): 6,718-block distributed-lag regressions, Mission Antyodaya (2020) heterogeneity splits, Category IV empirical unit costs (`₹5.77 lakh crore`), IDP Category IV vs. `individual_asset_report` cross-walk and top-12 state unit costs (Table 16), and the 60:40 district material-share bunching check (Table 17 / Figure 9), plus the 11-year PWL2020 event study (Figure 10). Pass `--rebuild` to regenerate the compact block/category summaries directly from the raw 1.5 GB ISB India Data Portal CSVs. |
-| `replicate_plfs_and_housing.py` | Reproduces Table 12 (PLFS 2022–23 and 2023–24 rural unit-level microdata validation moments; `n = 111,640` HHs) and summarizes the Mission Antyodaya Village Housing Report (2020; `7,106` blocks, `22.59M` PMAY-G Permanent Waitlist households). |
-| `solve_dynamic_bellman.py` | Solves the infinite-horizon dynamic buffer-stock VFI model (Section 8.5, Table 13, Figure 7) with exogenous decaying durable-asset grants (`t=0` construction, `t>=1` gross yield `theta*A_0=Rs.8,060/yr`) and endogenous liquid savings. Pass `--check-equiv` to verify machine-precision equivalence of `-\phi d_t^d` vs. `-\phi d_t^r`. |
+| `main.tex`, `Online_Appendix.tex`, `References.bib`, `ecta.bst` | Full LaTeX sources, 51-entry BibTeX bibliography, and bundled LPPL `ecta.bst` style file. |
+| `MGNREGA_Structural_Model.pdf` | Compiled main manuscript (53 pp.; Sections 1–10, Tables 1–18, Figures 1–10, Appendix A, References). |
+| `Online_Appendix.pdf` | Compiled standalone Online Appendix (10 pp.; Appendices B–F, Tables 19–28, References). |
+| `audit_and_simulate.py` | State-year TWFE (Table 4), WCR bootstrap, Monte Carlo (Table 3), GP panel if `external_data/exp_dmd_gp_new.csv` exists (Tables 6–8), fixed-parameter SMM fit verification (Tables 9–10), plus `--smm-estimate` and `--smm-days-sensitivity` (Online Appendix Table 25 Panel C). |
+| `replicate_block_panel.py` | 6,718-block panel dynamics & MA (2020) heterogeneity (Table 14, Fig. 8), unit costs (Table 15), IDP vs. IAR cross-walk (Table 16), 60:40 material-share bunching (Table 17, Fig. 9), plus `--robustness` (Table 26 Panel A Oster bounds; Table 28 depreciated stocks & unbalanced/zero-demand `FD(0,1,2)`) and `--rebuild` (raw 1.5 GB CSVs). |
+| `replicate_plfs_and_housing.py` | Table 12 (PLFS 2022–23 & 2023–24 rural microdata; `n = 111,640` HHs) and Mission Antyodaya Village Housing Report (2020) summary (skips cleanly if external downloads are absent). |
+| `solve_dynamic_bellman.py` | Dynamic buffer-stock VFI model (Section 8.5, Table 13, Fig. 7); `--check-equiv` verifies `-phi * d_t^d` vs. `-phi * d_t^r` equivalence; `--sensitivity` reproduces Online Appendix Table 25 Panels A–B (CRN `n_hh=8,000`, seeds `2026`/`123`). |
+| `data/` | Committed, non-PII public aggregate inputs (`state_year/`, 112 KB; `derived/`, 18 MB) + `README.md` + SHA-256 `manifest.json`. |
+| `external_data/` | Placeholder for separately downloaded or local-only files (gitignored except `README.md`). |
+| `outputs/` | Directory for optional script-generated artifacts (gitignored except `.gitkeep`). |
+| `tests/` | Pure-stdlib `unittest` suite (`test_repo.py`) + optional `benchmark_reference.py` for `statsmodels`/`linearmodels` users. |
+| `LICENSE`, `CITATION.cff`, `CHANGELOG.md`, `.gitignore` | MIT code license (third-party data excluded), citation metadata, revision log, and ignore rules. |
 
 ## Running the Scripts
 
-Run from the repository root (`MGNREGA Paper/`):
+Enter the repository root first:
 
 ```bash
-python3 MGNREGA_Structural_Model/audit_and_simulate.py
-python3 MGNREGA_Structural_Model/replicate_block_panel.py
+cd MGNREGA_Structural_Model
+
+# Core reproducible runs (use only committed data/ files; GP skips cleanly if absent)
+python3 audit_and_simulate.py
+python3 replicate_block_panel.py
+python3 replicate_block_panel.py --robustness
+python3 solve_dynamic_bellman.py
+python3 solve_dynamic_bellman.py --check-equiv
+python3 solve_dynamic_bellman.py --sensitivity
+
+# SMM optimization & Table 25 Panel C private-employment-days sensitivity
+python3 audit_and_simulate.py --smm-estimate
+python3 audit_and_simulate.py --smm-days-sensitivity
+
+# External-data scripts (require downloads documented in external_data/README.md)
+python3 replicate_plfs_and_housing.py
+python3 replicate_block_panel.py --rebuild
+
+# Run lightweight CI tests (zero third-party dependencies)
+python3 -m unittest discover -s tests -v
 ```
 
-To rebuild the compact block summaries from raw downloaded India Data Portal CSVs:
+### Wild Cluster Restricted (WCR) Bootstrap Specification
+`audit_and_simulate.py:run_wcr_check()` runs `B = 9,999` replications with seed `2026`, null imposed on the restricted regression, studentized `t`-statistics using cluster-robust variance with finite-sample adjustment `(G/(G-1)) * ((n-1)/(n-k))`, and Webb 6-point weights (`±√1.5, ±1, ±√0.5`).
 
-```bash
-python3 MGNREGA_Structural_Model/replicate_block_panel.py --rebuild
-```
+## Honest Replication Status & Table-to-Script Mapping
 
-## Compiling the Manuscript
+Status key: **Full** = reproduces from committed repo; **Partial** = requires separately downloaded external file (`external_data/`); **Archived** = non-replicable static snapshot (CDR access ended June 2026) or exploratory verification not yet wrapped in a single CLI call.
+
+| Table / Figure | Analysis | Script / Flag | Required Inputs | Status |
+|---|---|---|---|---|
+| Table 1 (Panels A, C) | State-year & exit summary stats | `audit_and_simulate.py` | `data/state_year/` | Full |
+| Table 2 | CDR administrative anomalies (189.67M applicants) | Static SQL archive | CDR PostgreSQL (ended June 2026) | Archived |
+| Table 3 / Fig. 3 | Illustrative Monte Carlo simulation | `audit_and_simulate.py` | None (pure simulation) | Full |
+| Table 4 / Table 5 | State-year TWFE + WCR & shift-share diagnostics | `audit_and_simulate.py` | `data/state_year/` | Full (Table 4); Partial (Table 5 Excel/2014 shares) |
+| Tables 6–8 / Fig. 5 | 255,517-GP rationing panel | `audit_and_simulate.py` | `external_data/exp_dmd_gp_new.csv` | Partial (internal SQL MIS export, not committed) |
+| Tables 9–10 / Fig. 6 | SMM fit & counterfactuals | `audit_and_simulate.py` (`--smm-estimate` for optimizer) | Hard-coded empirical moments | Full (default = fixed-theta fit verification; `--smm-estimate` = Nelder-Mead) |
+| Table 11 | SMM fixed-parameter / material-rationing sensitivity | Separate estimation runs | Hard-coded empirical moments | Partial |
+| Table 12 | PLFS 2022–24 rural microdata validation | `replicate_plfs_and_housing.py` | `external_data/plfs_microdata/` | Partial (MoSPI registration required) |
+| Table 13 / Fig. 7 | Dynamic Bellman VFI & 10-yr IRF | `solve_dynamic_bellman.py` (`--check-equiv`) | None (pure VFI; seeds `2026`/`123`) | Full |
+| Table 14 / Fig. 8 | 6,718-block FD(0,1,2), LD & MA (2020) splits | `replicate_block_panel.py` | `data/derived/` | Full |
+| Table 15 | Category unit costs (`₹5.77L Cr.`, FY 2020–26) | `replicate_block_panel.py` | `data/derived/unit_costs_by_category.csv` | Full |
+| Table 16 | IDP Cat. IV vs. IAR cross-walk & top-12 states | `replicate_block_panel.py` | `data/derived/`, `data/state_year/` | Full |
+| Table 17 / Fig. 9 | 60:40 material-share bunching & block IVs | `replicate_block_panel.py` (bunching) | `data/derived/`, `data/state_year/` | Full (bunching); Partial (RD / 2SLS / AR CIs) |
+| Table 18 | Executive cross-tier synthesis | Manual summary table | Above results | Full |
+| Online App. Tables 19–23 | Notebook audit, archival & 2014 shares | Static audit tables | Preliminary notebooks / 2014 XLSX | Archived |
+| Online App. Table 24 | Tauchen `P_z` and rationing `P_R` matrices | `solve_dynamic_bellman.py` | None | Full |
+| Online App. Table 25 | Panels A–B (Bellman grid/rat.) & Panel C (25–80 priv. days) | `solve_dynamic_bellman.py --sensitivity`; `audit_and_simulate.py --smm-days-sensitivity` | None | Full |
+| Online App. Table 26 | Panel A: Oster bounds; Panel B: `Cat4 × NonH%` | `replicate_block_panel.py --robustness` (Panel A) | `data/derived/` | Full (Panel A); Partial (Panel B) |
+| Online App. Table 27 / Fig. 10 | 11-year `PWL_2020` reduced-form event study | Requires MA housing CSV | `external_data/mission_antyodaya_housing_2020/village-housing-report.csv` | Partial |
+| Online App. Table 28 | Depreciated stocks `A_{bt}(δ)` & unbalanced `FD(0,1,2)` | `replicate_block_panel.py --robustness` | `data/derived/` | Full |
+
+## Compiling the Manuscript from a Fresh Clone
+
+Requires TeX Live 2025 (or equivalent with `pdflatex`, `bibtex`, `lmodern`, `microtype`, `pgfplots`, `tikz`, `booktabs`, `threeparttable`, `tfrupee`, `natbib`, `hyperref`). `ecta.bst` (LPPL) is bundled directly in the repository root.
 
 ```bash
 cd MGNREGA_Structural_Model
 pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
+pdflatex Online_Appendix.tex && bibtex Online_Appendix && pdflatex Online_Appendix.tex && pdflatex Online_Appendix.tex
 ```
 
-The compiled manuscript is saved as `../MGNREGA_Structural_Model.pdf`.
+## Data Sources & Retrieval Dates
 
-| `Online_Appendix.tex` / `.pdf` | Standalone Online Appendix containing Appendices B–F (preliminary audit, archival tables, 2014 baseline shares, Bellman numerical convergence & transition matrices, Oster/event-study/interaction/stock/sample robustness tables). |
-| `requirements.txt` | Dependency specification (zero third-party packages; Python 3.10+ stdlib only). |
-| `CHANGELOG.md` | Revision log documenting every substantive modification. |
-| `.gitignore` | Excludes build artifacts, caches, credentials, raw 1+ GB downloads, CDR snapshots, and registered MoSPI PLFS microdata. |
-| `data/` | Redistributable public aggregate inputs (`data/state_year/`, 112 KB; `data/derived/`, 18 MB). See `data/README.md` for inventory and excluded files. |
-| `MGNREGA_Structural_Model.pdf` | Compiled main manuscript PDF (53 pp., matching `main.tex`). |
-
-## Retrieval Dates & Public vs. Non-Accessible Data
-
-- **Non-replicable live source (static archive only):** Direct PostgreSQL access to MGNREGA's Central Data Repository (CDR) ended in June 2026 ahead of the July 1, 2026 transition to VB-G RAM G (enacted December 2025). The November 2025 SQL snapshot (189.67M applicants) cannot be re-queried independently.
-- **Publicly archived sources:** State-year MIS demand/offer/asset/wage CSVs, PLFS XLSX and decoded `Labour_Wage_Rate.parquet`, IMD rainfall PDFs, `exp_dmd_gp_new.csv`, and `Data_HHs.xlsx`.
-- **ISB India Data Portal sources (free login, `https://indiadataportal.com`, retrieved December 2026):** `employment-generated.csv` (FY 2014–15 to 2025–26), `work-structurewise-physical-financial-mandays-progress.csv` (FY 2020–21 to 2025–26), Mission Antyodaya `ma_blocklevel_2020.csv`, and `mission_antyodaya_housing_2020/village-housing-report.csv`.
-- **MoSPI PLFS unit-level microdata (free login, `https://microdata.gov.in`, retrieved December 2026):** Visit 1 CSVs (`hhv1.csv`, `perv1.csv`) and layout/district-code sheets for FY 2022–23 (`DDI-IND-CSO-PLFS-2022-23`) and FY 2023–24 (`DDI-IND-CSO-PLFS-2023-24`).
-
-*(Note: IHDS-3 public-use microdata remained pending public release on ICPSR as of December 2026. Check redistribution terms before publishing registered MoSPI PLFS unit-level microdata or archived CDR records; do not upload credentials, local paths, or restricted microdata to a public GitHub repository.)*
-
-## Table-to-Script & Seed Mapping
-
-- **Tables 3–4, 6–11 & Figures 3, 5–6:** `audit_and_simulate.py` (seed `2026`, `B=9,999` Webb WCR, `S=15,000` SMM).
-- **Table 12 (PLFS 2022–24):** `replicate_plfs_and_housing.py` (official MoSPI multipliers; `n=111,640` rural HHs).
-- **Table 13, Figure 7, & Online Appendix E (Tables 24–25):** `solve_dynamic_bellman.py` (`n_hh=8,000`, seeds `2026` SS / `123` IRF; `--check-equiv` verifies `max|dV|=0.00`).
-- **Tables 14–17, Figures 8–10, & Online Appendix F (Tables 26–28):** `replicate_block_panel.py` (6,718 six-year balanced blocks FY 2020–26; 6,409 12-year balanced blocks FY 2014–26; 5,339 matched long-difference blocks FY 2020–24).
+- **Committed public aggregates (`data/`, see `data/manifest.json` for SHA-256 checksums):** State-year MIS demand/offer/asset/wage CSVs, decoded `Labour_Wage_Rate.parquet`, PLFS state-year XLSX, `Data_HHs.xlsx`, pre-aggregated `block_panel_2014_2025.csv`, `unit_costs_by_category.csv`, and `ma_blocklevel_2020.csv`.
+- **Excluded external / local-only data (`external_data/`, see `external_data/README.md`):**
+  - `exp_dmd_gp_new.csv` (`54 MB`): Exported via internal SQL from MGNREGA MIS tables (underlying aggregates are publicly obtainable from MIS, but this SQL export is not redistributed in the repo).
+  - `mission_antyodaya_housing_2020/village-housing-report.csv` (`64 MB`): ISB India Data Portal (`https://indiadataportal.com`, retrieved December 2026).
+  - `plfs_microdata/` (`547 MB`): MoSPI PLFS Visit 1 unit-level CSVs FY 2022–23 (`DDI-IND-CSO-PLFS-2022-23`) and FY 2023–24 (`DDI-IND-CSO-PLFS-2023-24`, `https://microdata.gov.in`, retrieved December 2026; registration required).
+  - Raw 1.5 GB ISB IDP GP CSVs (`employment-generated.csv`, `work-structurewise-...csv`).
+- **Non-replicable live source:** Direct PostgreSQL access to MGNREGA's Central Data Repository (CDR) terminated in June 2026 ahead of the July 1, 2026 VB-G RAM G transition (enacted December 2025). IHDS-3 public-use microdata remained pending public release on ICPSR as of December 2026.

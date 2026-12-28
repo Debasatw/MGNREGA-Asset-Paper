@@ -33,3 +33,12 @@
 5. **Zero-demand observation reconciliation (Table 28):** Reconciled 163 zero-demand block-year rows (FY 2020–25) → 90 zero pairs in FY 2023–25 → 1 excluded (`block_code 7544`, missing FY 2021–22 lags) → exact `89` (`20,397 - 20,308`).
 6. **Capital-stock & yield timing + 40-day SMM sensitivity:** Explicitly defined `A_0`, gross yield `theta = 8,060/39,650 ≈ 0.2033`, and `t=0`/`t=1` timing; added SMM re-estimation across `25, 40, 60, 80` assumed private-employment days (Online Appendix Table 25 Panel C).
 7. **Consistency fixes:** Standardized weighted national exit rate to `45.05%`, updated Section 1.2 framing away from "focused causal question", polished Abstract institutional transition phrasing, and added table-to-script/seed mapping and redistribution guidance to `README.md`.
+
+## Repository Hardening & Reproducibility Audit (December 2026, v1.0.0)
+
+- **Repository layout & metadata:** Bundled LPPL `ecta.bst`, created `outputs/`, `tests/`, `.github/workflows/ci.yml`, `external_data/README.md`, `LICENSE` (MIT for code only), `CITATION.cff`, and SHA-256 `data/manifest.json`; untracked `__pycache__/solve_dynamic_bellman.cpython-313.pyc`.
+- **Root-path & data-path fixes:** Updated `audit_and_simulate.py`, `replicate_block_panel.py`, `replicate_plfs_and_housing.py`, and `solve_dynamic_bellman.py` so `ROOT` resolves to the repository root (works from any cwd), pointing directly to `data/state_year/`, `data/derived/`, and `external_data/` with informative missing-file messages and graceful skips.
+- **Econometric safeguards:** Added singular/ill-conditioned matrix checks to `invert()` and `inv()`, and documented the exact WCR bootstrap specification (`B=9,999`, seed `2026`, null imposed, studentized, Webb 6-point weights).
+- **New pure-stdlib CLI routines:** Added `--smm-estimate` and `--smm-days-sensitivity` (`audit_and_simulate.py`), `--robustness` for Oster bounds, depreciated stocks, and unbalanced/zero-demand `FD(0,1,2)` (`replicate_block_panel.py`), and `--sensitivity` plus expanded `--check-equiv` (`solve_dynamic_bellman.py`).
+- **`exp_dmd_gp_new.csv` clarification:** Harmonized `README.md`, `data/README.md`, and `external_data/README.md` (exported via internal SQL from MGNREGA MIS tables; publicly obtainable from MIS, kept excluded from GitHub).
+- **Tests & CI:** Added pure-stdlib `unittest` suite (`tests/test_repo.py`), optional `tests/benchmark_reference.py`, and GitHub Actions workflow `.github/workflows/ci.yml`.

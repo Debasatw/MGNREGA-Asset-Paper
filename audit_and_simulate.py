@@ -6,8 +6,10 @@ and a Dynamic Model with Administrative Rationing".
 
 Pure Python stdlib (zero third-party dependencies — includes a minimal
 snappy/dict Parquet decoder for Labour_Wage_Rate.parquet).
-Run from the repository root:
-    python3 MGNREGA_Structural_Model/audit_and_simulate.py
+Run from the repository root (works from any working directory):
+    python3 audit_and_simulate.py
+    python3 audit_and_simulate.py --smm-estimate
+    python3 audit_and_simulate.py --smm-days-sensitivity
 """
 
 import collections
@@ -18,10 +20,23 @@ import os
 import random
 import statistics
 import struct
+import sys
 import xml.etree.ElementTree as ET
 import zipfile
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DATA_STATE = os.path.join(ROOT, "data", "state_year")
+EXT = os.path.join(ROOT, "external_data")
+OUT = os.path.join(ROOT, "outputs")
+
+
+def require_file(path, hint=""):
+    if not os.path.exists(path):
+        msg = f"Required input not found: {path}"
+        if hint:
+            msg += f"\n  Acquisition / placement: {hint}"
+        raise FileNotFoundError(msg)
+    return path
 
 
 # ---------------------------------------------------------------------------
@@ -262,15 +277,22 @@ def matmul(A, B):
 def invert(M):
     n = len(M)
     A = [row[:] + [1.0 if i == j else 0.0 for j in range(n)] for i, row in enumerate(M)]
+    max_diag = max((abs(M[i][i]) for i in range(n)), default=1.0) or 1.0
+    min_piv = float("inf")
     for col in range(n):
         piv = max(range(col, n), key=lambda r: abs(A[r][col]))
         A[col], A[piv] = A[piv], A[col]
         d = A[col][col]
+        if abs(d) < 1e-12 * max_diag:
+            raise ValueError(f"Singular or ill-conditioned matrix at column {col} (pivot={d:.3e}, max_diag={max_diag:.3e}).")
+        min_piv = min(min_piv, abs(d))
         A[col] = [x / d for x in A[col]]
         for r in range(n):
             if r != col:
                 f = A[r][col]
                 A[r] = [A[r][j] - f * A[col][j] for j in range(2 * n)]
+    if max_diag / max(min_piv, 1e-30) > 1e10:
+        raise ValueError(f"Ill-conditioned matrix (pivot ratio={max_diag / min_piv:.2e} > 1e10).")
     return [row[n:] for row in A]
 
 
@@ -334,9 +356,13 @@ def twoway_demean_trends(vals, keys):
 
 
 def run_all():
-    mw = load_market_wages(os.path.join(ROOT, "Input Folder Further Analysis/Labour_Wage_Rate.parquet"))
+    mw_path = require_file(os.path.join(DATA_STATE, "Labour_Wage_Rate.parquet"), "Committed under data/state_year/.")
+    mw = load_market_wages(mw_path)
     dmd, asset, wage, reg = {}, {}, {}, {}
-    for f in sorted(glob.glob(os.path.join(ROOT, "Input Folder Further Analysis/*_demand_offer.csv"))):
+    dmd_files = sorted(glob.glob(os.path.join(DATA_STATE, "*_demand_offer.csv")))
+    if not dmd_files:
+        raise FileNotFoundError(f"Missing *_demand_offer.csv in {DATA_STATE} (committed under data/state_year/).")
+    for f in dmd_files:
         with open(f, "r", encoding="utf-8-sig") as fh:
             rd = csv.reader(fh)
             next(rd)
@@ -346,7 +372,10 @@ def run_all():
                     continue
                 dmd[(st, int(float(r[24])))] = (float(r[13]), float(r[18]))
                 reg[(st, int(float(r[24])))] = float(r[3])
-    for f in sorted(glob.glob(os.path.join(ROOT, "Input Folder Further Analysis/individual_asset_report *.csv"))):
+    asset_files = sorted(glob.glob(os.path.join(DATA_STATE, "individual_asset_report *.csv")))
+    if not asset_files:
+        raise FileNotFoundError(f"Missing individual_asset_report *.csv in {DATA_STATE}.")
+    for f in asset_files:
         with open(f, "r", encoding="utf-8-sig") as fh:
             rd = csv.reader(fh)
             next(rd)
@@ -356,7 +385,10 @@ def run_all():
                     continue
                 tot, hous, live = float(r[6]), float(r[4]), float(r[5])
                 asset[(st, int(float(r[7])))] = {"nh": tot - hous, "live": live}
-    for f in sorted(glob.glob(os.path.join(ROOT, "Input Folder Further Analysis/avg_wage_paid *.csv"))):
+    wage_files = sorted(glob.glob(os.path.join(DATA_STATE, "avg_wage_paid *.csv")))
+    if not wage_files:
+        raise FileNotFoundError(f"Missing avg_wage_paid *.csv in {DATA_STATE}.")
+    for f in wage_files:
         with open(f, "r", encoding="utf-8-sig") as fh:
             rd = csv.reader(fh)
             next(rd)
@@ -367,7 +399,7 @@ def run_all():
                 wage[(st, int(float(r[16])))] = float(r[15])
     ymap = {"2020-21": 2021, "2021-22": 2022, "2022-23": 2023, "2023-24": 2024}
     ur, lfpr = {}, {}
-    plfs = os.path.join(ROOT, "Unemployment and Labour Participation data statewise.xlsx")
+    plfs = require_file(os.path.join(DATA_STATE, "Unemployment and Labour Participation data statewise.xlsx"), "Committed under data/state_year/.")
     for r in read_xlsx_sheet(plfs, "Unemployment")[1:]:
         if len(r) >= 11 and r[2].strip().upper() != "ALL INDIA":
             yr = ymap.get(r[0].strip())
@@ -440,9 +472,9 @@ def run_simulation(asset_boost=0.0, wg=217.35, R_base=50.0, num_hh=1000, num_t=1
 
 
 def run_gp_analysis():
-    path = os.path.join(ROOT, "exp_dmd_gp_new.csv")
+    path = os.path.join(EXT, "exp_dmd_gp_new.csv")
     if not os.path.exists(path):
-        print("  [Skipped] exp_dmd_gp_new.csv not found.")
+        print("  [Skipped] external_data/exp_dmd_gp_new.csv not found (not redistributed in GitHub repo; see external_data/README.md).")
         return
     rows = []
     with open(path, "r", encoding="utf-8-sig") as f:
@@ -616,7 +648,7 @@ def run_smm_verification():
     dp, _, rp, _, _, _ = _eval(wg=wg0 + 10.0)
     ms = [d0, s100, r0, p01, p11, (dp - d0) / 10.0]
     j_stat = sum(w_diag[j] * (ms[j] - m_data[j]) ** 2 for j in range(6))
-    print("\n=== SMM STRUCTURAL FIT & COUNTERFACTUALS (Tables 9-10) ===")
+    print("\n=== FIXED-PARAMETER SMM FIT VERIFICATION (Tables 9-10; hard-coded theta, pass --smm-estimate to optimize) ===")
     print(f"  theta_hat = {theta}, J = {j_stat:.4f} (df=1, p={math.erfc(math.sqrt(j_stat / 2)):.3f})")
     print(f"  Sim moments = {[round(v, 4) for v in ms]}, untargeted dR/dw = {(rp - r0) / 10.0:+.5f}")
     for lbl, kw in [
@@ -632,23 +664,23 @@ def run_smm_verification():
 
 
 def run_wcr_check():
-    mw = load_market_wages(os.path.join(ROOT, "Input Folder Further Analysis/Labour_Wage_Rate.parquet"))
+    mw = load_market_wages(require_file(os.path.join(DATA_STATE, "Labour_Wage_Rate.parquet"), "Committed under data/state_year/."))
     dmd, asset, wage = {}, {}, {}
-    for f in sorted(glob.glob(os.path.join(ROOT, "Input Folder Further Analysis/*_demand_offer.csv"))):
+    for f in sorted(glob.glob(os.path.join(DATA_STATE, "*_demand_offer.csv"))):
         with open(f, "r", encoding="utf-8-sig") as fh:
             rd = csv.reader(fh); next(rd)
             for r in rd:
                 st = r[1].strip().upper()
                 if st in ("DN HAVELI AND DD", "LAKSHADWEEP", "TOTAL", "", "WEST BENGAL"): continue
                 dmd[(st, int(float(r[24])))] = float(r[13])
-    for f in sorted(glob.glob(os.path.join(ROOT, "Input Folder Further Analysis/individual_asset_report *.csv"))):
+    for f in sorted(glob.glob(os.path.join(DATA_STATE, "individual_asset_report *.csv"))):
         with open(f, "r", encoding="utf-8-sig") as fh:
             rd = csv.reader(fh); next(rd)
             for r in rd:
                 st = r[1].strip().upper()
                 if st in ("DN HAVELI AND DD", "LAKSHADWEEP", "TOTAL", "", "WEST BENGAL"): continue
                 asset[(st, int(float(r[7])))] = float(r[6]) - float(r[4])
-    for f in sorted(glob.glob(os.path.join(ROOT, "Input Folder Further Analysis/avg_wage_paid *.csv"))):
+    for f in sorted(glob.glob(os.path.join(DATA_STATE, "avg_wage_paid *.csv"))):
         with open(f, "r", encoding="utf-8-sig") as fh:
             rd = csv.reader(fh); next(rd)
             for r in rd:
@@ -657,7 +689,7 @@ def run_wcr_check():
                 wage[(st, int(float(r[16])))] = float(r[15])
     ymap = {"2020-21": 2021, "2021-22": 2022, "2022-23": 2023, "2023-24": 2024}
     ur = {}
-    for r in read_xlsx_sheet(os.path.join(ROOT, "Unemployment and Labour Participation data statewise.xlsx"), "Unemployment")[1:]:
+    for r in read_xlsx_sheet(require_file(os.path.join(DATA_STATE, "Unemployment and Labour Participation data statewise.xlsx"), "Committed under data/state_year/."), "Unemployment")[1:]:
         if len(r) >= 11 and r[2].strip().upper() != "ALL INDIA":
             yr = ymap.get(r[0].strip())
             try:
@@ -704,17 +736,157 @@ def run_wcr_check():
         print(f"  {lbl:14s}: b={bu[j_test]:+.4f} (t={t_obs:+.2f}), p_Webb={(cnt + 1) / 10000:.4f}")
 
 
-if __name__ == "__main__":
-    run_all()
-    run_wcr_check()
-    print("\n=== MONTE CARLO SIMULATION (Table 3, N=100,000) ===")
-    for label, kw in [
-        ("Baseline (R=50, A=0)", dict(R_base=50.0, asset_boost=0.0)),
-        ("Moderate rationing (R=35)", dict(R_base=35.0, asset_boost=0.0)),
-        ("Asset yield 3,500", dict(R_base=50.0, asset_boost=3500.0)),
-        ("Higher wage (wg=300)", dict(R_base=50.0, wg=300.0)),
+def _nelder_mead(fn, x0, steps, max_iter=120, tol=1e-4):
+    n = len(x0)
+    simplex = [list(x0)]
+    for i in range(n):
+        pt = list(x0); pt[i] += steps[i]; simplex.append(pt)
+    fvals = [fn(p) for p in simplex]
+    for it in range(1, max_iter + 1):
+        order = sorted(range(n + 1), key=lambda i: fvals[i])
+        simplex = [simplex[i] for i in order]
+        fvals = [fvals[i] for i in order]
+        if max(abs(fvals[i] - fvals[0]) for i in range(1, n + 1)) < tol:
+            return simplex[0], fvals[0], it
+        cent = [sum(simplex[i][j] for i in range(n)) / n for j in range(n)]
+        xr = [cent[j] + (cent[j] - simplex[n][j]) for j in range(n)]
+        fr = fn(xr)
+        if fvals[0] <= fr < fvals[n - 1]:
+            simplex[n], fvals[n] = xr, fr
+        elif fr < fvals[0]:
+            xe = [cent[j] + 2.0 * (xr[j] - cent[j]) for j in range(n)]
+            fe = fn(xe)
+            if fe < fr:
+                simplex[n], fvals[n] = xe, fe
+            else:
+                simplex[n], fvals[n] = xr, fr
+        else:
+            xc = [cent[j] + 0.5 * (simplex[n][j] - cent[j]) for j in range(n)]
+            fc = fn(xc)
+            if fc < fvals[n]:
+                simplex[n], fvals[n] = xc, fc
+            else:
+                for i in range(1, n + 1):
+                    simplex[i] = [simplex[0][j] + 0.5 * (simplex[i][j] - simplex[0][j]) for j in range(n)]
+                    fvals[i] = fn(simplex[i])
+    return simplex[0], fvals[0], max_iter
+
+
+def _build_smm_evaluator(n_sim=8000, t_burn=10, t_pan=4, seed=2026):
+    m_data = [45.553, 0.06564, 0.10358, 0.06701, 0.35004, -0.0505]
+    se_data = [1.484, 0.01124, 0.02811, 0.01498, 0.12148, 0.0899]
+    w_diag = [1.0 / (s * s) for s in se_data]
+    wg0, c_bar, rho_z, sig_r, alpha_w = 232.44, 5000.0, 0.60, 20.0, 0.15
+    rng = random.Random(seed)
+    z_eps = [[rng.gauss(0.0, 1.0) for _ in range(t_burn + t_pan)] for _ in range(n_sim)]
+    r_eps = [[rng.gauss(0.0, 1.0) for _ in range(t_burn + t_pan)] for _ in range(n_sim)]
+
+    def eval_m(theta, yp_bar, sigma_fixed=None, asset_boost=0.0, d_bar=100.0, mu_r_scale=1.0, wg=wg0):
+        if sigma_fixed is None:
+            c_star_k, sig_z, mu_r, rho_r, sigma = theta
+        else:
+            c_star_k, sig_z, mu_r, rho_r = theta
+            sigma = sigma_fixed
+        if c_star_k <= 6.0 or sig_z <= 0.05 or sig_z >= 2.5 or mu_r <= 20.0 or mu_r >= 220.0 or rho_r <= -0.2 or rho_r >= 0.98 or sigma <= 0.5 or sigma >= 6.0:
+            return 1e9, None
+        c_star = c_star_k * 1000.0
+        phi = wg0 * ((c_star - c_bar) ** (-sigma))
+        c_tgt = c_bar + (wg / phi) ** (1.0 / sigma)
+        sz0 = sig_z / math.sqrt(1.0 - rho_z * rho_z)
+        sr0 = sig_r / math.sqrt(1.0 - rho_r * rho_r)
+        cap_eff = mu_r * mu_r_scale - alpha_w * (wg - wg0)
+        sd = s100 = sr = su0 = 0.0
+        n0 = n01 = n1 = n11 = 0
+        for i in range(n_sim):
+            ze, re = z_eps[i], r_eps[i]
+            z, eta = sz0 * ze[0], sr0 * re[0]
+            for t in range(1, t_burn):
+                z = rho_z * z + sig_z * ze[t]
+                eta = rho_r * eta + sig_r * re[t]
+            pr = None
+            for t in range(t_burn, t_burn + t_pan):
+                z = rho_z * z + sig_z * ze[t]
+                eta = rho_r * eta + sig_r * re[t]
+                yp = yp_bar * math.exp(z) + asset_boost
+                ds = max(0.0, min(d_bar, (c_tgt - yp) / wg))
+                cap = max(0.0, min(d_bar, cap_eff + eta))
+                dr, rat = (cap, 1) if ds > cap + 1e-12 else (ds, 0)
+                c = yp + wg * dr
+                su0 += (max(100.0, c) ** (-0.5)) / (-0.5)
+                sd += dr; sr += rat
+                if dr >= 99.999:
+                    s100 += 1
+                if pr is not None:
+                    if pr == 0:
+                        n0 += 1; n01 += rat
+                    else:
+                        n1 += 1; n11 += rat
+                pr = rat
+        nt = n_sim * t_pan
+        return 0.0, (sd / nt, s100 / nt, sr / nt, n01 / max(1, n0), n11 / max(1, n1), su0 / nt)
+
+    def obj(theta, yp_bar, sigma_fixed=None):
+        pen, m0 = eval_m(theta, yp_bar, sigma_fixed=sigma_fixed)
+        if pen > 0:
+            return pen
+        _, mp = eval_m(theta, yp_bar, sigma_fixed=sigma_fixed, wg=wg0 + 10.0)
+        ms = [m0[0], m0[1], m0[2], m0[3], m0[4], (mp[0] - m0[0]) / 10.0]
+        return sum(w_diag[j] * (ms[j] - m_data[j]) ** 2 for j in range(6))
+
+    return eval_m, obj
+
+
+def run_smm_estimate():
+    print("\n=== SMM OPTIMIZATION (Nelder-Mead, S=8,000, seed=2026) ===")
+    eval_m, obj = _build_smm_evaluator(n_sim=8000, seed=2026)
+    yp = 16857.0
+    for lbl, x0, steps, sf in [
+        ("5-param Start A", [28.0, 0.70, 105.0, 0.55, 2.0], [3.0, 0.15, 8.0, 0.12, 0.6], None),
+        ("4-param (sigma=2.0)", [28.0, 0.70, 105.0, 0.55], [3.0, 0.15, 8.0, 0.12], 2.0),
     ]:
-        d, r, b, y = run_simulation(**kw)
-        print(f"  {label:28s}: d*={d:5.2f}, d^r*={r:5.2f}, bind={b:4.1f}%, Y={y:7.1f}")
-    run_gp_analysis()
-    run_smm_verification()
+        th, J, it = _nelder_mead(lambda t: obj(t, yp, sigma_fixed=sf), x0, steps, max_iter=120)
+        print(f"  {lbl:20s}: iters={it:3d}, J={J:.4f}, theta={[round(v, 4) for v in th]}")
+
+
+def run_smm_days_sensitivity():
+    print("\n=== ONLINE APPENDIX TABLE 25 PANEL C: PRIVATE-EMPLOYMENT DAYS SENSITIVITY (sigma=2.0, S=8,000, seed=2026) ===")
+    wp0 = 421.42
+    eval_m, obj = _build_smm_evaluator(n_sim=8000, seed=2026)
+    for days in (25, 40, 60, 80):
+        yp = days * wp0
+        x0 = [yp / 1000.0 + 12.0, 0.74, 107.5, 0.59]
+        th, J, it = _nelder_mead(lambda t: obj(t, yp, sigma_fixed=2.0), x0, [3.0, 0.15, 8.0, 0.12], max_iter=100)
+        _, m0 = eval_m(th, yp, sigma_fixed=2.0)
+        _, m_sq = eval_m(th, yp, sigma_fixed=2.0, d_bar=125.0, mu_r_scale=0.75)
+        cev_sq = 100.0 * (((m_sq[5] / m0[5]) ** (-2.0)) - 1.0)
+        target_d = m0[0] * (1.0 - 0.4505)
+        lo, hi = 0.0, 40000.0
+        for _ in range(25):
+            mid = 0.5 * (lo + hi)
+            _, mm = eval_m(th, yp, sigma_fixed=2.0, asset_boost=mid)
+            if mm[0] > target_d:
+                lo = mid
+            else:
+                hi = mid
+        print(f"  days={days:2d} (Yp={yp:6,.0f}) | c*={th[0]:5.2f}k | sig_z={th[1]:.3f} | mu_R={th[2]:5.1f} | rho_R={th[3]:.2f} | J={J:.3f} (it={it:3d}) | A_req={0.5*(lo+hi):6,.0f} | Sq25 d={m_sq[0]:5.2f} CEV={cev_sq:+5.2f}%")
+
+
+if __name__ == "__main__":
+    if "--smm-estimate" in sys.argv:
+        run_smm_estimate()
+    elif "--smm-days-sensitivity" in sys.argv:
+        run_smm_days_sensitivity()
+    else:
+        run_all()
+        run_wcr_check()
+        print("\n=== MONTE CARLO SIMULATION (Table 3, N=100,000) ===")
+        for label, kw in [
+            ("Baseline (R=50, A=0)", dict(R_base=50.0, asset_boost=0.0)),
+            ("Moderate rationing (R=35)", dict(R_base=35.0, asset_boost=0.0)),
+            ("Asset yield 3,500", dict(R_base=50.0, asset_boost=3500.0)),
+            ("Higher wage (wg=300)", dict(R_base=50.0, wg=300.0)),
+        ]:
+            d, r, b, y = run_simulation(**kw)
+            print(f"  {label:28s}: d*={d:5.2f}, d^r*={r:5.2f}, bind={b:4.1f}%, Y={y:7.1f}")
+        run_gp_analysis()
+        run_smm_verification()

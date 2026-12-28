@@ -27,9 +27,9 @@ Thumbs.db
 *.snm
 *.vrb
 
-# Large / restricted / non-redistributable datasets
-# (Never commit CDR snapshots, registered MoSPI PLFS microdata, or raw 1+ GB downloads.)
-external_data/
+# Separately downloaded / restricted / large datasets (keep only README.md)
+external_data/*
+!external_data/README.md
 plfs_microdata/
 *.zip
 *Active_Beneficiaries*
@@ -41,6 +41,10 @@ G_RAM_G_Expn__demnd_offered.xlsx
 village-housing-report.csv
 employment-generated.csv
 work-structurewise-physical-financial-mandays-progress.csv
+
+# Script-generated outputs (keep folder via .gitkeep)
+outputs/*
+!outputs/.gitkeep
 
 # Local credentials / private configuration
 .env

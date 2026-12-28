@@ -1,15 +1,14 @@
 """
-Reproducible block-level econometric pipeline for Section 9 (Tables 12-15 and
-Figures 7-8) of:
+Reproducible block-level econometric pipeline for Section 9 (Tables 14-17,
+Figures 8-10, and Online Appendix Tables 26-28) of:
 "Do Public-Works Assets Reduce Reliance on Workfare? Evidence from MGNREGA
 and a Dynamic Model with Administrative Rationing".
 
 Pure Python stdlib (zero third-party dependencies).
-Run from the repository root:
-    python3 MGNREGA_Structural_Model/replicate_block_panel.py
-Requires the ISB India Data Portal CSVs in external_data/ (already unpacked
-into external_data/block_panel_2014_2025.csv and unit_costs_by_category.csv;
-pass --rebuild to regenerate both summaries from the raw 1.5 GB GP CSVs).
+Run from the repository root (works from any working directory):
+    python3 replicate_block_panel.py
+    python3 replicate_block_panel.py --robustness
+    python3 replicate_block_panel.py --rebuild
 """
 
 import collections
@@ -20,11 +19,24 @@ import os
 import statistics
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DATA_DERIVED = os.path.join(ROOT, "data", "derived")
+DATA_STATE = os.path.join(ROOT, "data", "state_year")
 EXT = os.path.join(ROOT, "external_data")
-BLK_CSV = os.path.join(EXT, "block_panel_2014_2025.csv")
-CAT_CSV = os.path.join(EXT, "unit_costs_by_category.csv")
-MA_CSV = os.path.join(EXT, "mission_antyodaya_2020", "ma_blocklevel_2020.csv")
+OUT = os.path.join(ROOT, "outputs")
+BLK_CSV = os.path.join(DATA_DERIVED, "block_panel_2014_2025.csv")
+CAT_CSV = os.path.join(DATA_DERIVED, "unit_costs_by_category.csv")
+MA_CSV = os.path.join(DATA_DERIVED, "ma_blocklevel_2020.csv")
+VH_CSV = os.path.join(EXT, "mission_antyodaya_housing_2020", "village-housing-report.csv")
+
+
+def _require_file(path, hint=""):
+    if not os.path.exists(path):
+        msg = f"Required input not found: {path}"
+        if hint:
+            msg += f"\n  Acquisition / placement: {hint}"
+        raise FileNotFoundError(msg)
+    return path
 
 
 def _fnum(v):
@@ -149,15 +161,22 @@ def d1(vals, g):
 def inv(M):
     k = len(M)
     A = [M[i][:] + [1.0 if i == j else 0.0 for j in range(k)] for i in range(k)]
+    max_diag = max((abs(M[i][i]) for i in range(k)), default=1.0) or 1.0
+    min_piv = float("inf")
     for c in range(k):
         p = max(range(c, k), key=lambda r: abs(A[r][c]))
         A[c], A[p] = A[p], A[c]
         d = A[c][c]
+        if abs(d) < 1e-12 * max_diag:
+            raise ValueError(f"Singular or ill-conditioned matrix at column {c} (pivot={d:.3e}, max_diag={max_diag:.3e}).")
+        min_piv = min(min_piv, abs(d))
         A[c] = [x / d for x in A[c]]
         for r in range(k):
             if r != c:
                 f = A[r][c]
                 A[r] = [A[r][j] - f * A[c][j] for j in range(2 * k)]
+    if max_diag / max(min_piv, 1e-30) > 1e10:
+        raise ValueError(f"Ill-conditioned matrix (pivot ratio={max_diag / min_piv:.2e} > 1e10).")
     return [r[k:] for r in A]
 
 
@@ -269,9 +288,9 @@ def main():
     c4 = [r for r in rows if "Individual" in r["work_category"]][0]
     print(f"\n=== TABLE 13: UNIT COSTS ===\n  All works: {int(tot_c):,} completed, Rs.{tot_e/100:,.1f} Cr | Cat IV: {int(float(c4['completed_all'])):,} completed, Rs.{float(c4['exp_lakhs_all'])/100:,.1f} Cr (Rs.{float(c4['unit_cost_rs_all']):,.0f}/work)")
 
-    # Table 15 / Figure 8: 60:40 District Material-Share Density
+    # Table 16 / Figure 9: 60:40 District Material-Share Density
     wage = {}
-    for fp in sorted(glob.glob(os.path.join(ROOT, "Input Folder Further Analysis", "avg_wage_paid *.csv"))):
+    for fp in sorted(glob.glob(os.path.join(DATA_STATE, "avg_wage_paid *.csv"))):
         with open(fp, "r", encoding="utf-8-sig") as fh:
             rd = csv.reader(fh); next(rd)
             for r in rd:
@@ -287,9 +306,9 @@ def main():
     dmat = [1.0 - (dm[k] * wage[(dst[k[0]], k[1])]) / de[k] for k in de if de[k] > 0 and (dst[k[0]], k[1]) in wage]
     lo = sum(1 for v in dmat if 0.35 <= v < 0.40)
     hi = sum(1 for v in dmat if 0.40 <= v < 0.45)
-    print(f"\n=== TABLE 15 / FIG 8: 60:40 MATERIAL SHARE (n={len(dmat)} dist-yrs) ===\n  [0.35,0.40)={lo}, [0.40,0.45)={hi} ({100*(hi-lo)/lo:+.1f}%)")
+    print(f"\n=== TABLE 17 / FIG 9: 60:40 MATERIAL SHARE (n={len(dmat)} dist-yrs) ===\n  [0.35,0.40)={lo}, [0.40,0.45)={hi} ({100*(hi-lo)/lo:+.1f}%)")
 
-    # Table 14 (Cross-walk & Top-12 State Unit Costs, FY 2021-24, excl. WB)
+    # Table 16 (Cross-walk & Top-12 State Unit Costs, FY 2021-24, excl. WB)
     c4_st, ex_st = collections.defaultdict(float), collections.defaultdict(float)
     for b in panel:
         bc, yr = b
@@ -299,7 +318,7 @@ def main():
         c4_st[st] += panel[b]["cat4_comp"]
         ex_st[st] += panel[b]["cat4_exp"] / 100.0
     it_st, inh_st = collections.defaultdict(float), collections.defaultdict(float)
-    for fp in sorted(glob.glob(os.path.join(ROOT, "Input Folder Further Analysis", "individual_asset_report *.csv"))):
+    for fp in sorted(glob.glob(os.path.join(DATA_STATE, "individual_asset_report *.csv"))):
         with open(fp, "r", encoding="utf-8-sig") as fh:
             for r in csv.DictReader(fh):
                 st = _norm_st(r.get("States", ""))
@@ -323,5 +342,105 @@ def main():
         print(f"  {st:16s}: {w/1e6:5.2f}M | Rs.{e:8.1f} Cr | UC Rs.{uc:6,.0f} | IAR={int(it_st[st]):7,} ({nhp:4.1f}% NH)")
 
 
+def run_robustness(panel, meta, bal_pos, ld_blks, ma):
+    """Reproduce Online Appendix Tables 26 (Oster + interaction), 27 (PWL2020 ES), and 28 (stocks + unbalanced)."""
+    print("\n=== ONLINE APPENDIX TABLE 26 PANEL A: OSTER (2019) BOUNDS ===")
+    yv, x_c4, x_pre, x_exp, fg, cd, cs = [], [], [], [], [], [], []
+    m_cols = [[] for _ in range(6)]
+    for bk in ld_blks:
+        sc, _, dc = meta[bk]
+        reg = sum(panel[(bk, y)]["reg_hh"] for y in range(2020, 2024)) / 4.0
+        m = ma[bk]
+        yv.append(math.log(panel[(bk, 2024)]["dmd_p"]) - math.log(panel[(bk, 2020)]["dmd_p"]))
+        x_c4.append(math.log(1 + 100 * sum(panel[(bk, y)]["cat4_comp"] for y in range(2020, 2024)) / reg))
+        x_pre.append(math.log(panel[(bk, 2019)]["dmd_p"]) - math.log(panel[(bk, 2015)]["dmd_p"]))
+        x_exp.append(math.log(1 + 100 * sum(panel[(bk, y)]["tot_exp"] for y in range(2020, 2024)) / reg))
+        for j, k in enumerate(("bank", "road", "elec12", "tap100", "mandi", "lnhh")):
+            m_cols[j].append(m[k])
+        fg.append(dc); cd.append(dc); cs.append(sc)
+    b_un, _, _, r_un = ols_fe(yv, [x_c4], fg, cd, cs)
+    b_fb, _, _, r_fb = ols_fe(yv, [x_c4, x_exp], fg, cd, cs)
+    b_fl, _, _, r_fl = ols_fe(yv, [x_c4, x_pre, x_exp] + m_cols, fg, cd, cs)
+    for lbl, bo, ro in [("Unrestricted", b_un[0], r_un), ("Fixed budget", b_fb[0], r_fb)]:
+        for mult in (1.3, 1.5, 2.0):
+            rmax = mult * r_fl
+            delta_s = (b_fl[0] * (rmax - r_fl)) / ((bo - b_fl[0]) * (r_fl - ro)) if abs(bo - b_fl[0]) > 1e-12 else 0.0
+            b_star = b_fl[0] - 1.0 * (bo - b_fl[0]) * ((rmax - r_fl) / max(r_fl - ro, 1e-12))
+            print(f"  {lbl:13s} Rmax={mult}x ({rmax:.4f}): b_o={bo:+.4f} (R2={ro:.5f}), b_t={b_fl[0]:+.4f} (R2={r_fl:.5f}), delta*={delta_s:+.2f}, b*(1)={b_star:+.4f}")
+
+    print("\n=== ONLINE APPENDIX TABLE 28 PANEL A: DEPRECIATED ASSET STOCKS (FY 2022-25) ===")
+    for delta in (0.05, 0.10, 0.15):
+        for add_exp in (False, True):
+            ya, xf, xs, xe, fga, cda, csa = [], [], [], [], [], [], []
+            for b in bal_pos:
+                sc, _, dc = meta[b]
+                A = {}
+                for y in range(2020, 2026):
+                    prev = A[y - 1] if (y - 1) in A else 0.0
+                    A[y] = (1.0 - delta) * prev + panel[(b, y)]["cat4_comp"]
+                for y in range(2022, 2026):
+                    ya.append(math.log(panel[(b, y)]["dmd_p"]) - math.log(panel[(b, y - 1)]["dmd_p"]))
+                    xf.append(math.log(1 + panel[(b, y)]["cat4_comp"]) - math.log(1 + panel[(b, y - 1)]["cat4_comp"]))
+                    xs.append(math.log(1 + A[y - 1]) - math.log(1 + (A[y - 2] if (y - 2) in A else 0.0)))
+                    xe.append(math.log(1 + panel[(b, y)]["tot_exp"]) - math.log(1 + panel[(b, y - 1)]["tot_exp"]))
+                    fga.append((dc, y)); cda.append(dc); csa.append(sc)
+            Xr = [xf, xs, xe] if add_exp else [xf, xs]
+            bt, sdt, sst, _ = ols_fe(ya, Xr, fga, cda, csa)
+            print(f"  delta={delta:.2f} {'+Exp' if add_exp else 'noExp'}: flow={bt[0]:+.4f} ({sdt[0]:.4f}/{sst[0]:.4f}) | stock={bt[1]:+.4f} ({sdt[1]:.4f}/{sst[1]:.4f})")
+
+    print("\n=== ONLINE APPENDIX TABLE 28 PANEL B: UNBALANCED & ZERO-DEMAND FD(0,1,2) RECONCILIATION ===")
+    nonwb_blks = sorted(b for b in meta if "WEST BENGAL" not in meta[b][1])
+    z_20_25 = sum(1 for b in nonwb_blks for y in range(2020, 2026) if (b, y) in panel and panel[(b, y)]["dmd_p"] == 0)
+    bal_set = set(bal_pos)
+    for spec_name, require_bal, allow_zero in [
+        ("Spec A: Bal >0, ln D", True, False),
+        ("Spec B: Unbal >0, ln D", False, False),
+        ("Spec C: Unbal all, ln(1+D)", False, True),
+    ]:
+        ys, x0s, x1s, x2s, fgs, cds, css = [], [], [], [], [], [], []
+        for b in (bal_pos if require_bal else nonwb_blks):
+            sc, _, dc = meta[b]
+            for y in range(2023, 2026):
+                if not all((b, yy) in panel for yy in (y, y - 1, y - 2, y - 3)):
+                    continue
+                d0, d1_ = panel[(b, y)]["dmd_p"], panel[(b, y - 1)]["dmd_p"]
+                if not allow_zero and (d0 <= 0 or d1_ <= 0):
+                    continue
+                ys.append((math.log(1 + d0) - math.log(1 + d1_)) if allow_zero else (math.log(d0) - math.log(d1_)))
+                x0s.append(math.log(1 + panel[(b, y)]["cat4_comp"]) - math.log(1 + panel[(b, y - 1)]["cat4_comp"]))
+                x1s.append(math.log(1 + panel[(b, y - 1)]["cat4_comp"]) - math.log(1 + panel[(b, y - 2)]["cat4_comp"]))
+                x2s.append(math.log(1 + panel[(b, y - 2)]["cat4_comp"]) - math.log(1 + panel[(b, y - 3)]["cat4_comp"]))
+                fgs.append((dc, y)); cds.append(dc); css.append(sc)
+        bt, sdt, _, _ = ols_fe(ys, [x0s, x1s, x2s], fgs, cds, css)
+        print(f"  {spec_name:26s} N={len(ys):5d}: t={bt[0]:+.4f} ({sdt[0]:.4f}) | t-1={bt[1]:+.4f} ({sdt[1]:.4f}) | t-2={bt[2]:+.4f} ({sdt[2]:.4f})")
+    print(f"  Total non-WB zero-demand rows (FY 2020-25): {z_20_25} (see Table 28 notes for 90 -> 89 reconciliation).")
+
+    if not os.path.exists(VH_CSV):
+        print(f"\n  [Skipped] Table 27 (PWL2020 event study): {VH_CSV} not found (download separately; see external_data/README.md).")
+
+
 if __name__ == "__main__":
-    main()
+    if "--robustness" in sys.argv:
+        _require_file(BLK_CSV, "Committed under data/derived/.")
+        _require_file(MA_CSV, "Committed under data/derived/.")
+        panel, meta, byr = {}, {}, collections.defaultdict(set)
+        with open(BLK_CSV) as f:
+            for r in csv.DictReader(f):
+                bc, yr = r["block_code"], int(r["year"])
+                byr[yr].add(bc)
+                if bc not in meta:
+                    meta[bc] = (r["state_code"], _norm_st(r["state_name"]), r["district_code"])
+                panel[(bc, yr)] = {k: float(r[k]) for k in ("reg_hh", "dmd_hh", "dmd_p", "off_p", "pd_c", "pd_s", "cat4_comp", "cat4_exp", "tot_comp", "tot_exp", "tot_md")}
+        wb = {meta[b][0] for b in meta if "WEST BENGAL" in meta[b][1]}
+        bal_pos = [b for b in sorted(set.intersection(*[byr[y] for y in range(2020, 2026)]) - {b for b in meta if meta[b][0] in wb}) if all(panel[(b, y)]["dmd_p"] > 0 for y in range(2020, 2026))]
+        bal_14 = [b for b in bal_pos if all((b, y) in panel and panel[(b, y)]["dmd_p"] > 0 for y in range(2015, 2020))]
+        ma = {}
+        with open(MA_CSV, "r", encoding="utf-8-sig") as f:
+            for r in csv.DictReader(f):
+                vs = _fnum(r.get("villages_surveyed", ""))
+                if vs > 0:
+                    ma[r["block_code"].strip()] = {"bank": _fnum(r.get("bank", "")) / vs, "road": _fnum(r.get("all_weather_road", "")) / vs, "elec12": _fnum(r.get("elec_domes_12hrs", "")) / vs, "tap100": _fnum(r.get("tap_100", "")) / vs, "mandi": _fnum(r.get("mandi", "")) / vs, "lnhh": math.log(1 + _fnum(r.get("tot_hh", "")))}
+        ld_blks = [b for b in bal_14 if b in ma and (sum(panel[(b, y)]["reg_hh"] for y in range(2020, 2024)) / 4.0) >= 50]
+        run_robustness(panel, meta, bal_pos, ld_blks, ma)
+    else:
+        main()

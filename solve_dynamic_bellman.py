@@ -14,7 +14,11 @@ Pass --check-equiv to verify machine-precision equivalence (max|dV| = 0.00e+00).
 """
 
 import math
+import os
 import random
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(ROOT, "outputs")
 
 # Baseline parameters aligned with SMM (Section 8.2 / Table 11) and Table 14 unit cost
 WG = 232.44          # Rs./day
@@ -312,7 +316,9 @@ def main():
 
 
 def check_latent_equivalence():
-    """Verify exact equivalence between -PHI*d_t^r and maximizing over latent d_t^d in [0, d_bar] with -PHI*d_t^d."""
+    """Verify equivalence between -PHI*d_t^r and maximizing over latent d_t^d in [0, d_bar] with -PHI*d_t^d.
+    Tests a finite set of candidate demands (below, at, and above cap) across both unrationed and rationed states;
+    analytical dominance (phi > 0, no continuation dependence on d_t^d) guarantees the general result."""
     z_grid, Pz = tauchen(5, rho=0.60, sig_eps=0.74, m=2.0)
     rc, Pr = rat_chain(cap_hi=100.0, cap_lo=50.0, p11=0.35, r_bar=0.1036)
     V_ref, pb_ref, pd_ref, pc_ref, _ = solve_vfi(z_grid, Pz, rc, Pr)
@@ -323,7 +329,9 @@ def check_latent_equivalence():
     pdr = [[[0.0] * nb for _ in range(nr)] for _ in range(nz)]
     pc = [[[C_STAR] * nb for _ in range(nr)] for _ in range(nz)]
     P_joint = [[[(jz, jr, Pz[iz][jz] * Pr[ir][jr]) for jz in range(nz) for jr in range(nr)] for ir in range(nr)] for iz in range(nz)]
-    for _ in range(250):
+    iters = 0
+    for it in range(1, 251):
+        iters = it
         EV = [[[BETA * sum(w * V[jz][jr][jb] for jz, jr, w in P_joint[iz][ir]) for jb in range(nb)] for ir in range(nr)] for iz in range(nz)]
         Vn = [[[0.0] * nb for _ in range(nr)] for _ in range(nz)]
         md = 0.0
@@ -339,9 +347,8 @@ def check_latent_equivalence():
                         bn = B_GRID[jb]
                         du = (C_STAR + bn - coh) / WG
                         dopt = 0.0 if du < 0.0 else (cap if du > cap else du)
-                        for dd in (dopt, min(100.0, cap + 10.0), 100.0):
-                            if dd < dopt:
-                                continue
+                        # Test demands below cap, at cap, and above cap (in both ir=0 unrationed and ir=1 rationed)
+                        for dd in (max(0.0, dopt - 5.0), dopt, cap, min(100.0, cap + 10.0), 100.0):
                             dr = min(dd, cap)
                             co = coh + WG * dr - bn
                             val = util(co) - PHI * dd + ev[jb]
@@ -360,12 +367,87 @@ def check_latent_equivalence():
     dd = max(abs(pd_ref[i][j][k] - pdr[i][j][k]) for i in range(nz) for j in range(nr) for k in range(nb))
     db = max(abs(pb_ref[i][j][k] - pb[i][j][k]) for i in range(nz) for j in range(nr) for k in range(nb))
     dc = max(abs(pc_ref[i][j][k] - pc[i][j][k]) for i in range(nz) for j in range(nr) for k in range(nb))
-    print(f"EQUIVALENCE CHECK (-phi*d^r vs -phi*d^d): max|dV|={dV:.2e}, max|dd-dr|={dd_r:.2e}, max|d_old-d_new|={dd:.2e}, max|db|={db}, max|dc|={dc:.2e}")
+    floor_hits = sum(1 for i in range(nz) for j in range(nr) for k in range(nb) if pc[i][j][k] <= C_BAR + 10.0)
+    print(f"EQUIVALENCE CHECK (-phi*d^r vs -phi*d^d, iters={iters}, resid={md:.2e}, floor_hits={floor_hits}): max|dV|={dV:.2e}, max|dd-dr|={dd_r:.2e}, max|d_old-d_new|={dd:.2e}, max|db|={db}, max|dc|={dc:.2e}")
+
+
+def run_sensitivity():
+    """Reproduce Online Appendix Table 25 Panels A-B using CRN (n_hh=8,000, seeds 2026 SS / 123 IRF)."""
+    global B_GRID
+    orig = list(B_GRID)
+    def predraw(n, t, seed):
+        rng = random.Random(seed)
+        return [[(rng.random(), rng.random()) for _ in range(t)] for _ in range(n)]
+    sh_ss = predraw(8000, 35, 2026)
+    sh_irf = predraw(8000, 13, 123)
+    def sim_ss_c(z_g, Pz, rc, Pr, pb, pd, pc, bv):
+        nz, nr = len(z_g), len(rc)
+        cz = [[sum(Pz[i][:j + 1]) for j in range(nz)] for i in range(nz)]
+        cr = [[sum(Pr[i][:j + 1]) for j in range(nr)] for i in range(nr)]
+        def idx(cdf, u):
+            for j, p in enumerate(cdf):
+                if u <= p: return j
+            return len(cdf) - 1
+        sd = sb = stop = srat = su0 = 0.0; states = []; bm = bv[-1]
+        for sh in sh_ss:
+            iz, ir, ib = nz // 2, 0, 0
+            for t in range(25):
+                ib = pb[iz][ir][ib]; iz, ir = idx(cz[iz], sh[t][0]), idx(cr[ir], sh[t][1])
+            for t in range(25, 35):
+                d, c, jb = pd[iz][ir][ib], pc[iz][ir][ib], pb[iz][ir][ib]
+                sd += d; sb += bv[ib]
+                if bv[ib] >= bm - 1e-6: stop += 1.0
+                if ir == 1 and d >= rc[1] - 1e-6: srat += 1.0
+                su0 += (max(100.0, c) ** (-0.5)) / (-0.5)
+                ib = jb; iz, ir = idx(cz[iz], sh[t][0]), idx(cr[ir], sh[t][1])
+            states.append((iz, ir, ib))
+        nt = len(sh_ss) * 10
+        return sd / nt, sb / nt, 100 * stop / nt, 100 * srat / nt, su0 / nt, states
+    def sim_irf_c(st0, z_g, Pz, rc, Pr, pbt, pdt):
+        nz, nr = len(z_g), len(rc)
+        cz = [[sum(Pz[i][:j + 1]) for j in range(nz)] for i in range(nz)]
+        cr = [[sum(Pr[i][:j + 1]) for j in range(nr)] for i in range(nr)]
+        def idx(cdf, u):
+            for j, p in enumerate(cdf):
+                if u <= p: return j
+            return len(cdf) - 1
+        T = len(pdt); da = [0.0] * T; n = len(st0)
+        for h, (iz, ir, ib) in enumerate(st0):
+            sh = sh_irf[h]
+            for t in range(T):
+                da[t] += pdt[t][iz][ir][ib]; ib = pbt[t][iz][ir][ib]
+                iz, ir = idx(cz[iz], sh[t][0]), idx(cr[ir], sh[t][1])
+        return [x / n for x in da]
+    def ev(lbl, bg, cap_lo=50.0, r_bar=0.1036, p11=0.35):
+        B_GRID = bg
+        zg, Pz = tauchen(5, rho=0.60, sig_eps=0.74, m=2.0)
+        rc, Pr = rat_chain(100.0, cap_lo, p11, r_bar)
+        rcs, Prs = rat_chain(100.0, 25.0, 0.50, 0.279)
+        Vd, pbd, pdd, pcd, bv = solve_vfi(zg, Pz, rc, Pr)
+        _, pbs, pds, pcs, _ = solve_vfi(zg, Pz, rcs, Prs, d_bar=125.0)
+        d, b, top, rat, u0, st = sim_ss_c(zg, Pz, rc, Pr, pbd, pdd, pcd, bv)
+        _, _, _, _, u0s, _ = sim_ss_c(zg, Pz, rcs, Prs, pbs, pds, pcs, bv)
+        cev = 100.0 * ((u0s / u0) ** (-2.0) - 1.0)
+        ast = [0.0] + [THETA_A0 * ((1.0 - DELTA) ** (t - 1)) for t in range(1, 13)]
+        pb0, pd0, _ = solve_finite_irf(zg, Pz, rc, Pr, Vd, [0.0] * 13)
+        pb1, pd1, _ = solve_finite_irf(zg, Pz, rc, Pr, Vd, ast, r_override_t0=15.0)
+        d0, d1 = sim_irf_c(st, zg, Pz, rc, Pr, pb0, pd0), sim_irf_c(st, zg, Pz, rc, Pr, pb1, pd1)
+        pv = sum(((1.0 + R_SAV) ** (-t)) * WG * (d0[t] - d1[t]) for t in range(1, 11))  # excludes t=0 construction
+        print(f"  {lbl:24s} | d={d:5.2f} | b={b:7,.0f} | top={top:4.1f}% | rat={rat:4.1f}% | CEV={cev:+5.2f}% | t1={d1[1]-d0[1]:+6.2f} | PV={pv:7,.0f} ({100*pv/UNIT_COST:4.1f}%)")
+    print("=== ONLINE APPENDIX TABLE 25 PANELS A-B (CRN n_hh=8,000, seeds 2026/123; PV excludes t=0) ===")
+    ev("Table 13 B_GRID (N=20)", orig)
+    for n, bm in ((20, 200000.0), (40, 200000.0), (80, 200000.0), (40, 300000.0), (40, 400000.0)):
+        ev(f"Power N={n}, bmax={int(bm/1000)}k", [bm * ((i / (n - 1)) ** 2) for i in range(n)])
+    for lbl, kw in [("cap_lo=35d", dict(cap_lo=35.0)), ("cap_lo=50d (base)", dict(cap_lo=50.0)), ("cap_lo=65d", dict(cap_lo=65.0)), ("r_bar=5.0%", dict(r_bar=0.05)), ("r_bar=15.0%", dict(r_bar=0.15)), ("p11=0.20", dict(p11=0.20)), ("p11=0.50", dict(p11=0.50))]:
+        ev(lbl, orig, **kw)
+    B_GRID = orig
 
 
 if __name__ == "__main__":
     import sys
     if "--check-equiv" in sys.argv:
         check_latent_equivalence()
+    elif "--sensitivity" in sys.argv:
+        run_sensitivity()
     else:
         main()

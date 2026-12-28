@@ -1,0 +1,122 @@
+"""
+Lightweight pure-Python stdlib test suite (zero third-party dependencies).
+Runs directly from any working directory:
+    python3 -m unittest discover -s tests -v
+"""
+
+import csv
+import hashlib
+import json
+import math
+import os
+import sys
+import unittest
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+
+import audit_and_simulate as aas
+import replicate_block_panel as rbp
+import replicate_plfs_and_housing as rph
+import solve_dynamic_bellman as sdb
+
+
+class TestRepoStructureAndData(unittest.TestCase):
+    def test_root_resolution(self):
+        for mod in (aas, rbp, rph, sdb):
+            self.assertEqual(os.path.abspath(mod.ROOT), os.path.abspath(REPO_ROOT))
+
+    def test_manifest_sha256_and_sizes(self):
+        mp = os.path.join(REPO_ROOT, "data", "manifest.json")
+        self.assertTrue(os.path.exists(mp))
+        with open(mp, encoding="utf-8") as mf:
+            manifest = json.loads(mf.read())
+        self.assertGreaterEqual(len(manifest["committed_files"]), 18)
+        for item in manifest["committed_files"]:
+            fp = os.path.join(REPO_ROOT, item["path"])
+            self.assertTrue(os.path.exists(fp), f"Missing {fp}")
+            self.assertLess(item["bytes"], 100 * 1024 * 1024, f"Exceeds 100 MB: {fp}")
+            with open(fp, "rb") as df:
+                actual = hashlib.sha256(df.read()).hexdigest()
+            self.assertEqual(actual, item["sha256"], f"Checksum mismatch: {fp}")
+
+    def test_block_panel_sample_sizes(self):
+        byr = {}
+        nonwb_states = set()
+        with open(rbp.BLK_CSV, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                yr = int(r["year"])
+                bc = r["block_code"]
+                if "WEST BENGAL" in r["state_name"].upper():
+                    continue
+                nonwb_states.add(r["state_code"])
+                byr.setdefault(bc, {})[yr] = float(r["dmd_p"])
+        bal6_pos = sum(1 for d in byr.values() if all(y in d and d[y] > 0 for y in range(2020, 2026)))
+        bal12_all = sum(1 for d in byr.values() if all(y in d for y in range(2014, 2026)))
+        self.assertEqual(bal6_pos, 6718)
+        self.assertEqual(bal12_all, 6409)
+        self.assertGreaterEqual(len(nonwb_states), 30)
+
+
+class TestEconometricSafeguards(unittest.TestCase):
+    def test_invert_singular_raises(self):
+        with self.assertRaises(ValueError):
+            aas.invert([[1.0, 2.0], [2.0, 4.0]])
+        with self.assertRaises(ValueError):
+            rbp.inv([[1.0, 2.0], [2.0, 4.0]])
+
+    def test_ols_cluster_exact_line(self):
+        # y = 1 + 2*x exactly -> beta = [1, 2], R2 = 1.0
+        X = [[1.0, float(i)] for i in range(1, 13)]
+        y = [1.0 + 2.0 * x[1] for x in X]
+        cl = [i % 4 for i in range(12)]
+        beta, se, r2 = aas.ols_cluster(y, X, cl)
+        self.assertAlmostEqual(beta[0], 1.0, places=9)
+        self.assertAlmostEqual(beta[1], 2.0, places=9)
+        self.assertAlmostEqual(r2, 1.0, places=9)
+        self.assertTrue(all(math.isfinite(s) and s < 1e-8 for s in se))
+
+    def test_ols_fe_recovers_slope(self):
+        # y_{gt} = alpha_g + 3.0 * x_{gt}
+        fe = [g for g in range(5) for _ in range(4)]
+        x = [float((g + 1) * (t + 1) + (t % 2)) for g in range(5) for t in range(4)]
+        y = [10.0 * g + 3.0 * xi for g, xi in zip(fe, x)]
+        beta, sd, ss, r2 = rbp.ols_fe(y, [x], fe, fe, fe)
+        self.assertAlmostEqual(beta[0], 3.0, places=9)
+        self.assertAlmostEqual(r2, 1.0, places=9)
+        self.assertTrue(math.isfinite(sd[0]) and math.isfinite(ss[0]))
+
+
+class TestBellmanSolver(unittest.TestCase):
+    def test_tauchen_rows_sum_to_one(self):
+        _, Pz = sdb.tauchen(5, rho=0.60, sig_eps=0.74, m=2.0)
+        for row in Pz:
+            self.assertAlmostEqual(sum(row), 1.0, places=9)
+
+    def test_vfi_convergence_and_finite_outputs(self):
+        zg, Pz = sdb.tauchen(5, rho=0.60, sig_eps=0.74, m=2.0)
+        rc, Pr = sdb.rat_chain(100.0, 50.0, 0.35, 0.1036)
+        V, pb, pd, pc, bv = sdb.solve_vfi(zg, Pz, rc, Pr)
+        for iz in range(5):
+            for ir in range(2):
+                for ib in range(len(bv)):
+                    self.assertTrue(math.isfinite(V[iz][ir][ib]))
+                    self.assertGreater(pc[iz][ir][ib], sdb.C_BAR + 10.0)
+                    self.assertGreaterEqual(pd[iz][ir][ib], 0.0)
+                    self.assertLessEqual(pd[iz][ir][ib], min(100.0, rc[ir]) + 1e-9)
+
+    def test_latent_demand_equivalence(self):
+        import io
+        from contextlib import redirect_stdout
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            sdb.check_latent_equivalence()
+        out = buf.getvalue()
+        self.assertIn("max|dV|=0.00e+00", out)
+        self.assertIn("max|dd-dr|=0.00e+00", out)
+        self.assertIn("floor_hits=0", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
