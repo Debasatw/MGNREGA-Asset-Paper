@@ -101,3 +101,11 @@
 3. **Strict full-validation workflow (`tests/validate_structural_outputs.py`, `.github/workflows/full_validation.yml`):** Enforced post-run validation checks for SMM convergence, bounds, finite SEs, Bellman baseline/squeeze residuals (`< 1e-8`), zero floor hits, and Table 9/13 parity; added a `compile_pdfs` job compiling both `main.tex` and `Online_Appendix.tex` and uploading PDFs as artifacts.
 4. **Global over-demand kink condition (`main.tex` `eq:kkt_corner`):** Explicitly required `beta E[V_{s'} g_d] <= phi` for all `d >= R_t` to globally rule out over-demand, noting that `L_+(R_t) <= 0` alone is a local necessary condition.
 5. **Workflow documentation (`README.md`):** Added a section explaining how to trigger `Full Structural Validation`, its artifacts, pass/fail criteria, and how it differs from routine `Replication CI`.
+
+## Validated Artifact Reconciliation (December 29, 2026)
+
+1. **Table 9, Intro, Section 8.1, Table 18, and Conclusion reconciled with `smm_estimation_results.json`:** Updated headline 5-parameter Start A estimates (`c*=28.600`, `sigma_z=0.7364`, `mu_R=107.28`, `rho_R=0.5593**`, `sigma=2.2289 (SE 1.8668)`, `phi=4.17e-8`, `J=0.0828`, `p=0.773`, `|z|<=0.23`, untargeted `+0.00018`) and restricted 4-parameter estimates (`J=0.1086`, `p=0.947`).
+2. **Transparent multi-start ridge note:** Replaced `"same global basin"` with exact comparison of Start A (`J=0.0828`, 111 iters) vs. Start B (`J=0.1118`, 134 iters, `sigma=2.9883 (SE 3.3864)`, untargeted `-0.00004`), noting tight agreement on `(c*, sigma_z, mu_R)` alongside modest drift in `rho_R` and weakly identified `sigma`.
+3. **Table 10 provenance note:** Documented that Table 10 Panels A-B retain the archived `[28.601, 0.7405, 107.51, 0.5861, 2.3917]` draw, while re-evaluation at validated Start A keeps all CRRA counterfactuals within `0.10 pp`.
+4. **Bellman tolerance & README convergence guide:** Updated `tol=10^{-6}` to `tol=10^{-8}` in Table 13 notes and Online Appendix E, and documented every convergence field (`status`, `f_spread`, `x_diam`, `resid`, `squeeze_resid`, `floor_hits`, `top_end`) in `README.md`.
+5. **Global KKT qualification preserved:** Verified `main.tex` `eq:kkt_corner` retains the explicit global bound `beta E[V_{s'} g_d] <= phi` for all `d >= R_t`.

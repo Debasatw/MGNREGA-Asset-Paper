@@ -13,8 +13,8 @@ This directory **is the repository root**. All Python scripts are pure Python 3.
 | Path | Description |
 |---|---|
 | `main.tex`, `Online_Appendix.tex`, `References.bib`, `ecta.bst` | Full LaTeX sources, 52-entry BibTeX bibliography, and bundled LPPL `ecta.bst` style file. |
-| `MGNREGA_Structural_Model.pdf` | Compiled main manuscript (53 pp.; Sections 1–10, Tables 1–18, Figures 1–10, Appendix A, References). |
-| `Online_Appendix.pdf` | Compiled standalone Online Appendix (10 pp.; Appendices B–F, Tables 19–28, References). |
+| `MGNREGA_Structural_Model.pdf` | Compiled main manuscript (55 pp.; Sections 1–10, Tables 1–18, Figures 1–10, Appendix A, References). |
+| `Online_Appendix.pdf` | Compiled standalone Online Appendix (11 pp.; Appendices B–F, Tables 19–28, References). |
 | `audit_and_simulate.py` | State-year TWFE (Table 4), WCR bootstrap, Monte Carlo (Table 3), GP panel if `external_data/exp_dmd_gp_new.csv` exists (Tables 6–8), fixed-parameter SMM fit verification (Tables 9–10), plus `--smm-estimate` and `--smm-days-sensitivity` (Online Appendix Table 25 Panel C). |
 | `replicate_block_panel.py` | 6,718-block panel dynamics & MA (2020) heterogeneity (Table 14, Fig. 8), unit costs (Table 15), IDP vs. IAR cross-walk (Table 16), 60:40 material-share bunching (Table 17, Fig. 9), plus `--robustness` (Table 26 Panel A Oster bounds; Table 28 depreciated stocks & unbalanced/zero-demand `FD(0,1,2)`) and `--rebuild` (raw 1.5 GB CSVs). |
 | `replicate_plfs_and_housing.py` | Table 12 (PLFS 2022–23 & 2023–24 rural microdata; `n = 111,640` HHs) and Mission Antyodaya Village Housing Report (2020) summary (skips cleanly if external downloads are absent). |
@@ -57,10 +57,13 @@ python3 -m unittest discover -s tests -v
 ### Continuous Integration vs.\ Full Structural Validation
 - **Routine CI (`Replication CI`, `.github/workflows/ci.yml`):** Runs automatically on every push/PR across Python `3.11` and `3.13`. Executes the 14 pure-stdlib unit tests (including a fast reduced-`S` SMM check) and committed-data smoke tests. It does **not** run the full 15,000-unit SMM optimization or compile LaTeX PDFs.
 - **Release / Manual Validation (`Full Structural Validation`, `.github/workflows/full_validation.yml`):** Trigger manually via GitHub Actions (`workflow_dispatch`) before tagging a release. Runs:
-  1. `audit_and_simulate.py --smm-estimate` (`S = 15,000`, 3 starts) and `solve_dynamic_bellman.py --table13-sensitivity` (`tol = 1e-8`).
+  1. `audit_and_simulate.py --smm-estimate` (`S = 15,000`, 3 runs: two 5-parameter starts plus 4-parameter `sigma = 2.0`) and `solve_dynamic_bellman.py --table13-sensitivity` (post-Howard Bellman residual `tol = 1e-8`).
   2. `tests/validate_structural_outputs.py`, which **fails the workflow** if any run fails to converge, produces non-finite/out-of-bounds parameters, hits the utility penalty floor, or drifts outside rounding tolerance of Tables 9 and 13.
-  3. Clean-checkout compilation of `main.tex` and `Online_Appendix.tex`.
+  3. Clean-checkout `latexmk -pdf` compilation of `main.tex` and `Online_Appendix.tex` (with BibTeX).
   - **Artifacts uploaded:** `structural-validation-json` (`outputs/smm_estimation_results.json`, `outputs/bellman_table13_results.json`) and `compiled-manuscript-pdfs` (`main.pdf`, `Online_Appendix.pdf`).
+  - **Interpreting convergence outputs in the JSON artifacts:**
+    - `smm_estimation_results.json`: `status: "CONVERGED"` (`converged: true`) means Nelder–Mead satisfied **both** objective spread `f_spread < 1e-4` and scaled simplex diameter `x_diam < 1e-2` before `max_iter = 150`. Note that numerical convergence of each start does **not** guarantee identical estimates for weakly identified parameters: Start A (`J = 0.0828`, `111` iters) and Start B (`J = 0.1118`, `134` iters) agree closely on `(c*, sigma_z, mu_R)` but differ modestly on `rho_R` (`0.559` vs. `0.594`) and CRRA curvature `sigma` (`2.23` vs. `2.99`) along a flat ridge. `J` is the diagonal-weighted Hansen over-identification statistic (large `p` indicates failure to reject the moment conditions).
+    - `bellman_table13_results.json`: `converged: true` and `squeeze_converged: true` require the fresh post-Howard Bellman operator residual `max|T(V) - V|` (`resid`, `squeeze_resid`) to fall strictly below `1e-8`. `floor_hits: 0` confirms no grid state enters the consumption-penalty approximation region below `C_BAR + 10`. `top_end` reports the share of simulated households at the upper savings boundary (`Rs. 200,000`).
 
 ### Wild Cluster Restricted (WCR) Bootstrap Specification
 `audit_and_simulate.py:run_wcr_check()` runs `B = 9,999` replications with seed `2026`, null imposed on the restricted regression, Webb 6-point weights (`±√1.5, ±1, ±√0.5`), and studentized `t`-statistics using the exact absorbed-design rank (`df_abs = 2G + T - 2 = 64` for `G = 31, T = 4`, residual df `n - df_abs - k = 56`), printing both exact-rank and legacy (`n - k`) CR1 SEs side by side.
