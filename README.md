@@ -4,7 +4,7 @@ Repository: https://github.com/Debasatw/MGNREGA-Asset-Paper
 
 > **Do Public-Works Assets Reduce Reliance on Workfare? Evidence from MGNREGA and a Dynamic Model with Administrative Rationing**  
 > Debasatwa Sarma Roy — Former Consultant, Ministry of Rural Development, Government of India (`debasatw@outlook.com`)  
-> Working Paper & Replication Archive (December 2026, v1.0.0)
+> Working Paper & Replication Archive (December 2026, v1.1.0)
 
 This directory **is the repository root**. All Python scripts are pure Python 3.10+ standard library (zero third-party dependencies; see `requirements.txt`) and resolve paths relative to the script's own directory so they work from any working directory.
 
