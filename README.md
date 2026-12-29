@@ -1,6 +1,7 @@
 # Replication Package: Do Public-Works Assets Reduce Reliance on Workfare?
 
-Repository: https://github.com/Debasatw/MGNREGA-Asset-Paper
+Repository: https://github.com/Debasatw/MGNREGA-Asset-Paper  
+Archived release DOI (`v1.1.0`): https://doi.org/10.5281/zenodo.25745802
 
 > **Do Public-Works Assets Reduce Reliance on Workfare? Evidence from MGNREGA and a Dynamic Model with Administrative Rationing**  
 > Debasatwa Sarma Roy — Former Consultant, Ministry of Rural Development, Government of India (`debasatw@outlook.com`)  

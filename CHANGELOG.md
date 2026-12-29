@@ -110,3 +110,4 @@
 4. **Bellman tolerance & README convergence guide:** Updated `tol=10^{-6}` to `tol=10^{-8}` in Table 13 notes and Online Appendix E, and documented every convergence field (`status`, `f_spread`, `x_diam`, `resid`, `squeeze_resid`, `floor_hits`, `top_end`) in `README.md`.
 5. **Global KKT qualification preserved:** Verified `main.tex` `eq:kkt_corner` retains the explicit global bound `beta E[V_{s'} g_d] <= phi` for all `d >= R_t`.
 6. **Table 10 provenance & asset-grant exogeneity scope:** Explicitly framed Table 10 / Figure 6 opening as archived counterfactual benchmarks with validated Start A as a robustness check (`<= 0.10 pp` CRRA shift), and added a sentence in Section 8.5 distinguishing household-level exogeneity from endogenous government targeting/allocation.
+7. **Zenodo DOI added:** Recorded persistent archive DOI `https://doi.org/10.5281/zenodo.25745802` for release `v1.1.0` in `CITATION.cff`, `README.md`, and `main.tex` Data Availability.
